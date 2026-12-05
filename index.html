@@ -1,0 +1,5226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAT - MA Printer Solutions LTDA</title>
+  <style>
+    :root {
+      --primary: #183C3A;
+      --primary-light: #245754;
+      --primary-soft: #eef5f4;
+      --border: #5f7d7a;
+      --border-soft: #b8ccc9;
+      --bg-page: #edf2f1;
+      --bg-soft: #f5f9f8;
+      --text: #0f1f1e;
+      --muted: #4a6361;
+      --danger: #b91c1c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg-page);
+      color: var(--text);
+      padding: 14px;
+    }
+
+    /* Barra de ferramentas (oculta na impressão) */
+    .toolbar {
+      max-width: 210mm;
+      margin: 0 auto 12px;
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 9px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 2px 6px rgba(24, 60, 58, 0.08);
+    }
+
+    .toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    button:hover { opacity: 0.9; }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--primary-light); color: #fff; }
+    .btn-secondary { background: #e2eceb; color: var(--primary); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 2px 7px; font-size: 11px; }
+
+    /* Folha A4 calibrada para 1 página */
+    .sheet {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #fff;
+      padding: 7mm 10mm;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 4px 16px rgba(24, 60, 58, 0.1);
+      display: block;
+    }
+
+    .sheet > .header,
+    .sheet > .section {
+      margin-bottom: 5px;
+    }
+
+    /* Cabeçalho */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 6px;
+    }
+
+    .logo-box {
+      flex: 0 0 175px;
+      height: 54px;
+      border: 1px dashed var(--border-soft);
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+      padding: 3px 5px;
+      background: #fff;
+      position: relative;
+    }
+
+    .logo-box:hover::after {
+      content: "Carregar PNG/JPG";
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 60, 58, 0.82);
+      color: #fff;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-box img,
+    .logo-box svg {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .company-info {
+      flex: 1 1 auto;
+    }
+
+    .company-info h1 {
+      font-size: 13.5px;
+      color: var(--primary);
+      letter-spacing: 0.3px;
+      line-height: 1.15;
+    }
+
+    .company-info .subtitle {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 1px 0 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .company-info p {
+      font-size: 9.2px;
+      color: var(--muted);
+      line-height: 1.28;
+    }
+
+    .rat-number-box {
+      flex: 0 0 105px;
+      border: 1.5px solid var(--primary);
+      border-radius: 5px;
+      padding: 4px 5px;
+      text-align: center;
+      background: var(--primary-soft);
+    }
+
+    .rat-number-box span {
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+    }
+
+    .rat-number-box input {
+      width: 100%;
+      text-align: center;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--primary);
+      border: none;
+      background: transparent;
+      margin-top: 1px;
+    }
+
+    /* Seções */
+    .section {
+      width: 100%;
+      border: 1pt solid var(--border);
+      border-radius: 4px;
+      overflow: visible;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .section-title {
+      background: var(--primary);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 3px 8px;
+      border-radius: 3px 3px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge-status {
+      font-size: 9px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 1px 6px;
+      border-radius: 99px;
+      text-transform: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 4px 7px;
+      padding: 5px 8px;
+    }
+
+    .col-2 { grid-column: span 2; }
+    .col-3 { grid-column: span 3; }
+    .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
+    .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
+    .col-8 { grid-column: span 8; }
+    .col-9 { grid-column: span 9; }
+    .col-12 { grid-column: span 12; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      position: relative;
+    }
+
+    .field label {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border: 1px solid var(--border-soft);
+      border-radius: 3px;
+      padding: 3px 6px;
+      font-size: 11px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    /* Caixas manuais (hora início / término) */
+    .field input.manual-box {
+      height: 22px;
+      text-align: center;
+      font-weight: 600;
+      border: 1pt solid var(--primary);
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .field textarea {
+      resize: none;
+      line-height: 1.28;
+    }
+
+    #desc_defeito { height: 32px; }
+    #desc_servico { height: 48px; }
+
+    /* Autocomplete suspenso */
+    .autocomplete-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--primary);
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      box-shadow: 0 8px 20px rgba(24, 60, 58, 0.16);
+      max-height: 240px;
+      overflow-y: auto;
+      z-index: 50;
+      display: none;
+    }
+
+    .autocomplete-list.open { display: block; }
+
+    .autocomplete-item {
+      padding: 6px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #eef5f4;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .autocomplete-item:last-child { border-bottom: none; }
+    .autocomplete-item:hover,
+    .autocomplete-item.active { background: var(--primary-soft); }
+    .autocomplete-item strong { font-size: 11.5px; color: var(--primary); }
+    .autocomplete-item small { font-size: 10px; color: var(--muted); }
+
+    /* Condições do Ambiente (Flexbox com bordas 1pt sempre visíveis) */
+    .section-env {
+      overflow: hidden;
+    }
+
+    .env-flex-head,
+    .env-flex-body {
+      display: flex;
+      width: 100%;
+    }
+
+    .env-flex-head > div {
+      flex: 1 1 25%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-align: center;
+      padding: 3.5px 6px;
+      border-right: 1pt solid rgba(255, 255, 255, 0.35);
+    }
+
+    .env-flex-head > div:last-child { border-right: none; }
+
+    .env-flex-body > div {
+      flex: 1 1 25%;
+      padding: 3.5px 6px;
+      text-align: center;
+      border-right: 1pt solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .env-flex-body > div:last-child { border-right: none; }
+
+    .env-flex-body input[type="text"] {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      padding: 1px 4px;
+      background: transparent;
+    }
+
+    .env-flex-body input[type="text"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .env-radio-group {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .env-radio-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      font-size: 10.8px;
+      font-weight: 600;
+    }
+
+    input[type="radio"],
+    input[type="checkbox"] {
+      accent-color: var(--primary);
+    }
+
+    /* Checkboxes inline */
+    .checkbox-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 3px 8px 5px;
+      font-size: 10.5px;
+      align-items: center;
+    }
+
+    .checkbox-row label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    /* Seção de Peças com Flexbox: linhas bem juntas (4.6mm) e bordas 1pt que não falham no Chrome/Edge */
+    .section-parts {
+      overflow: hidden;
+    }
+
+    .parts-head,
+    .parts-row {
+      display: flex;
+      flex-direction: row;
+      width: 100%;
+    }
+
+    .parts-head {
+      background: var(--primary-soft);
+      border-bottom: 1pt solid var(--border);
+    }
+
+    .parts-head > div {
+      font-size: 8.8px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--primary);
+      padding: 3px 6px;
+      border-right: 1pt solid var(--border);
+      display: flex;
+      align-items: center;
+    }
+
+    .parts-row {
+      height: 4.4mm;
+      border-bottom: 1pt solid var(--border);
+      background: #fff;
+    }
+
+    .parts-row:last-child {
+      border-bottom: none;
+    }
+
+    .parts-cell {
+      border-right: 1pt solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      height: 100%;
+    }
+
+    /* Larguras exatas das colunas (somam 100% na impressão) */
+    .col-p-qtd  { flex: 0 0 16mm; justify-content: center; }
+    .col-p-cod  { flex: 0 0 30mm; }
+    .col-p-desc { flex: 1 1 auto; min-width: 0; }
+    .col-p-val  { flex: 0 0 28mm; }
+    .col-p-act  { flex: 0 0 26px; justify-content: center; border-right: none !important; }
+
+    .parts-cell input {
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      -webkit-appearance: none;
+      appearance: none;
+      font-size: 10px;
+      line-height: 1;
+      padding: 0 5px;
+      color: var(--text);
+    }
+
+    .parts-cell input:focus {
+      background: var(--primary-soft);
+    }
+
+    .parts-footer {
+      padding: 4px 8px;
+      background: var(--bg-soft);
+      border-top: 1pt solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* Assinaturas fixadas no rodapé da folha */
+    .signatures {
+      margin-top: 10px;
+      padding-top: 4px;
+      display: flex;
+      gap: 32px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .sig-box {
+      flex: 1 1 50%;
+      text-align: center;
+    }
+
+    .sig-line {
+      border-top: 1pt solid var(--primary);
+      margin-top: 22px;
+      padding-top: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .sig-sub {
+      font-size: 9.2px;
+      color: var(--muted);
+    }
+
+    /* Modal de clientes */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 31, 30, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 740px;
+      max-height: 85vh;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    .modal-header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-actions-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--primary-soft);
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--primary);
+    }
+
+    .client-item {
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 9px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .client-item strong { font-size: 13.5px; display: block; color: var(--primary); }
+    .client-item small { color: var(--muted); font-size: 11.5px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 200;
+    }
+
+    .toast.show { opacity: 1; }
+
+    /* Impressão estrita em 1 folha A4 com todas as linhas nítidas */
+    @page {
+      size: A4 portrait;
+      margin: 6mm;
+    }
+
+    @media print {
+      html, body {
+        width: 100%;
+        height: auto;
+        background: #fff;
+        padding: 0;
+        margin: 0;
+      }
+      .no-print,
+      .toolbar,
+      .modal-backdrop,
+      .toast,
+      .autocomplete-list {
+        display: none !important;
+      }
+      .sheet {
+        width: 100%;
+        min-height: auto;
+        height: auto;
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        margin: 0;
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+      .logo-box {
+        border: none;
+      }
+      .logo-box:hover::after {
+        display: none;
+      }
+      .col-p-val {
+        border-right: none !important;
+      }
+      input::placeholder,
+      textarea::placeholder {
+        color: transparent !important;
+      }
+      .section-title,
+      .env-flex-head > div,
+      .parts-head,
+      .rat-number-box {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Barra de ações -->
+  <div class="toolbar no-print">
+    <div class="toolbar-group">
+      <button class="btn-primary" onclick="salvarClienteAtual()">Salvar / Atualizar Cliente</button>
+      <button class="btn-secondary" onclick="abrirModalClientes()">
+        Clientes Arquivados (<span id="countClientes">0</span>)
+      </button>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn-secondary" onclick="exportarBackup()">Exportar Backup</button>
+      <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Importar Backup</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importarBackup(event)" />
+      <button class="btn-secondary" onclick="novaRAT()">Nova RAT</button>
+      <button class="btn-accent" onclick="window.print()">Imprimir / Salvar PDF</button>
+    </div>
+  </div>
+
+  <!-- Documento RAT (1 Folha A4) -->
+  <main class="sheet">
+    <header class="header">
+      <div class="logo-box" id="logoBox" title="Clique para usar a imagem PNG/JPG oficial da logo" onclick="document.getElementById('logoInput').click()">
+        <svg id="logoDefaultSvg" viewBox="0 0 430 110" xmlns="http://www.w3.org/2000/svg" aria-label="MA Printer Solutions">
+          <path d="M12 96 L82 22 C86 18 91 16 97 16 L112 16 C119 16 124 21 124 28 L124 58 C124 63 130 65 134 61 L176 21 C180 18 184 16 190 16 L205 16 C212 16 217 21 217 28 L217 85 L220 85 L278 22 C282 18 287 16 293 16 L306 16 C313 16 318 21 318 28 L318 96 L284 96 L284 82 L262 82 L248 68 L284 68 L284 44 C284 39 278 37 274 41 L226 92 C222 95 218 96 213 96 L190 96 C184 96 180 92 180 86 L180 48 C180 43 174 41 170 45 L118 96 L94 96 L94 48 C94 43 88 41 84 45 L34 96 Z" fill="#183C3A" transform="scale(0.84) translate(0, 8)"/>
+          <text x="278" y="54" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="34" fill="#183C3A" letter-spacing="-0.5">Printer</text>
+          <text x="398" y="42" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="16" fill="#183C3A">®</text>
+          <text x="278" y="88" font-family="Segoe UI, Arial, sans-serif" font-weight="800" font-size="33" fill="#183C3A" letter-spacing="-0.5">Solutions</text>
+        </svg>
+        <img id="logoImg" alt="Logo MA Printer Solutions" style="display:none" />
+      </div>
+      <input type="file" id="logoInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none" onchange="carregarLogo(event)" />
+
+      <div class="company-info">
+        <h1>MA PRINTER SOLUTIONS LTDA</h1>
+        <div class="subtitle">Relatório de Atendimento Técnico (RAT)</div>
+        <p><strong>CNPJ:</strong> 50.983.952/0001-40 &nbsp;|&nbsp; <strong>Insc. Municipal:</strong> 641745</p>
+        <p>Av. Deputado Ulisses Guimarães, nº 120 - Lote 24, Quadra 19 - Felícia</p>
+        <p>Vitória da Conquista - BA &nbsp;•&nbsp; CEP: 45055-155 &nbsp;•&nbsp; <strong>Tel/WhatsApp:</strong> (77) 9 9910-5920</p>
+      </div>
+
+      <div class="rat-number-box">
+        <span>RAT Nº</span>
+        <input type="text" id="rat_numero" value="0001" />
+      </div>
+    </header>
+
+    <!-- 1. Dados do Atendimento (Hora Início e Término em branco para preenchimento manual) -->
+    <section class="section">
+      <div class="section-title">
+        <span>1. Dados do Atendimento</span>
+      </div>
+      <div class="grid">
+        <div class="field col-3">
+          <label for="at_data">Data</label>
+          <input type="date" id="at_data" />
+        </div>
+        <div class="field col-2">
+          <label for="at_inicio">Hora Início</label>
+          <input type="text" id="at_inicio" class="manual-box" autocomplete="off" />
+        </div>
+        <div class="field col-2">
+          <label for="at_fim">Hora Término</label>
+          <input type="text" id="at_fim" class="manual-box" autocomplete="off" />
+        </div>
+        <div class="field col-5">
+          <label for="at_tecnico">Técnico Responsável</label>
+          <input type="text" id="at_tecnico" placeholder="Nome do técnico" />
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <strong>Tipo:</strong>
+        <label><input type="checkbox" name="tipo" value="Preventiva" /> Preventiva</label>
+        <label><input type="checkbox" name="tipo" value="Corretiva" /> Corretiva</label>
+        <label><input type="checkbox" name="tipo" value="Instalação" /> Instalação</label>
+        <label><input type="checkbox" name="tipo" value="Treinamento" /> Treinamento</label>
+        <label><input type="checkbox" name="tipo" value="Locação/Contrato" /> Locação / Contrato</label>
+        <label><input type="checkbox" name="tipo" value="Orçamento" /> Orçamento</label>
+      </div>
+    </section>
+
+    <!-- 2. Dados do Cliente (preenchimento automático) -->
+    <section class="section">
+      <div class="section-title">
+        <span>2. Dados do Cliente</span>
+        <span class="badge-status no-print" id="clienteStatus">Digite o nome para buscar automaticamente</span>
+      </div>
+      <div class="grid">
+        <div class="field col-8">
+          <label for="cli_nome">Cliente / Razão Social *</label>
+          <input type="text" id="cli_nome" autocomplete="off" placeholder="Digite o nome ou selecione na lista..." />
+          <div class="autocomplete-list" id="autocompleteList"></div>
+        </div>
+        <div class="field col-4">
+          <label for="cli_cnpj">CNPJ / CPF</label>
+          <input type="text" id="cli_cnpj" placeholder="00.000.000/0000-00" />
+        </div>
+        <div class="field col-7">
+          <label for="cli_endereco">Endereço</label>
+          <input type="text" id="cli_endereco" placeholder="Rua, nº, bairro" />
+        </div>
+        <div class="field col-5">
+          <label for="cli_cidade">Cidade / UF</label>
+          <input type="text" id="cli_cidade" placeholder="Vitória da Conquista - BA" />
+        </div>
+        <div class="field col-4">
+          <label for="cli_contato">Responsável / Solicitante</label>
+          <input type="text" id="cli_contato" placeholder="Nome do contato" />
+        </div>
+        <div class="field col-4">
+          <label for="cli_telefone">Telefone / WhatsApp</label>
+          <input type="text" id="cli_telefone" placeholder="(77) 9 0000-0000" />
+        </div>
+        <div class="field col-4">
+          <label for="cli_email">E-mail</label>
+          <input type="email" id="cli_email" placeholder="contato@empresa.com" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Dados do Equipamento -->
+    <section class="section">
+      <div class="section-title">
+        <span>3. Dados do Equipamento</span>
+      </div>
+      <div class="grid">
+        <div class="field col-4">
+          <label for="eq_modelo">Equipamento / Modelo</label>
+          <input type="text" id="eq_modelo" placeholder="Ex: Epson / Brother / Konica" />
+        </div>
+        <div class="field col-3">
+          <label for="eq_serie">Nº de Série</label>
+          <input type="text" id="eq_serie" placeholder="Serial" />
+        </div>
+        <div class="field col-2">
+          <label for="eq_patrimonio">Patrimônio</label>
+          <input type="text" id="eq_patrimonio" placeholder="Opcional" />
+        </div>
+        <div class="field col-3">
+          <label for="eq_contador">Contador (P&B / Cor)</label>
+          <input type="text" id="eq_contador" placeholder="Ex: 45.210" />
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Condições do Ambiente -->
+    <section class="section section-env">
+      <div class="env-flex-head">
+        <div>Temperatura:</div>
+        <div>Umidade:</div>
+        <div>Ar condicionado</div>
+        <div>No-break</div>
+      </div>
+      <div class="env-flex-body">
+        <div><input type="text" id="env_temp" placeholder="Ex: 25 °C" /></div>
+        <div><input type="text" id="env_umid" placeholder="Ex: 48,00%" /></div>
+        <div>
+          <div class="env-radio-group">
+            <label><input type="radio" name="env_ar" value="Sim" /> Sim</label>
+            <label><input type="radio" name="env_ar" value="Não" /> Não</label>
+          </div>
+        </div>
+        <div>
+          <div class="env-radio-group">
+            <label><input type="radio" name="env_nobreak" value="Sim" /> Sim</label>
+            <label><input type="radio" name="env_nobreak" value="Não" /> Não</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Defeito Relatado e Solução -->
+    <section class="section">
+      <div class="section-title">
+        <span>4. Defeito Relatado e Solução</span>
+      </div>
+      <div class="grid">
+        <div class="field col-12">
+          <label for="desc_defeito">Defeito Relatado / Solicitação</label>
+          <textarea id="desc_defeito" placeholder="Descreva o problema informado pelo cliente..."></textarea>
+        </div>
+        <div class="field col-12">
+          <label for="desc_servico">Solução / Serviços Executados</label>
+          <textarea id="desc_servico" placeholder="Descreva a solução, instalação, treinamento ou procedimentos realizados..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Peças e Suprimentos (16 linhas compactas em branco para preenchimento manual) -->
+    <section class="section section-parts">
+      <div class="section-title">
+        <span>5. Peças / Suprimentos Utilizados (Preenchimento Manual)</span>
+      </div>
+      <div class="parts-head">
+        <div class="col-p-qtd">Qtd</div>
+        <div class="col-p-cod">Código</div>
+        <div class="col-p-desc">Descrição da Peça / Suprimento</div>
+        <div class="col-p-val">Valor (R$)</div>
+        <div class="col-p-act no-print"></div>
+      </div>
+      <div id="partsBody"></div>
+      <div class="parts-footer no-print">
+        <button class="btn-secondary btn-sm" onclick="adicionarLinhaPeca()">+ Adicionar linha</button>
+        <span>16 linhas compactas calibradas para 1 folha A4</span>
+      </div>
+    </section>
+
+    <!-- 7. Situação do Equipamento -->
+    <section class="section">
+      <div class="section-title">
+        <span>6. Situação do Equipamento</span>
+      </div>
+      <div class="checkbox-row">
+        <label><input type="radio" name="status_eq" value="Operacional" /> Equipamento funcionando normalmente</label>
+        <label><input type="radio" name="status_eq" value="Pendente" /> Aguardando peça / retorno</label>
+        <label><input type="radio" name="status_eq" value="Retirado" /> Retirado para laboratório</label>
+      </div>
+      <div class="grid" style="padding-top:0;">
+        <div class="field col-12">
+          <label for="desc_obs">Observações Gerais</label>
+          <input type="text" id="desc_obs" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Assinaturas -->
+    <section class="signatures">
+      <div class="sig-box">
+        <div class="sig-line">Assinatura do Técnico</div>
+        <div class="sig-sub" id="sigTecnicoLabel">MA Printer Solutions LTDA</div>
+      </div>
+      <div class="sig-box">
+        <div class="sig-line">Assinatura do Cliente</div>
+        <div class="sig-sub" id="sigClienteLabel">Confirmo o atendimento descrito acima</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Gerenciar Clientes -->
+  <div class="modal-backdrop" id="modalClientes" onclick="if(event.target === this) fecharModalClientes()">
+    <div class="modal">
+      <div class="modal-header">
+        <strong>Clientes Arquivados</strong>
+        <button class="btn-secondary btn-sm" onclick="fecharModalClientes()">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-actions-bar">
+          <span>Quer atualizar os clientes fixos dentro do arquivo HTML?</span>
+          <button class="btn-primary btn-sm" onclick="copiarParaIncorporar()">Copiar p/ Incorporar no HTML</button>
+        </div>
+        <input type="text" id="buscaModal" placeholder="Filtrar por nome, CNPJ, telefone ou cidade..." style="padding:8px; border:1px solid #b8ccc9; border-radius:6px;" oninput="renderizarListaModal()" />
+        <div id="listaModalClientes"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // CLIENTES INCORPORADOS NO CÓDIGO HTML (429 clientes)
+    // =========================================================================
+    const CLIENTES_INCORPORADOS = [
+  {
+    "nome": "12.689.853 BRUNO LEONARDO BATISTA XAVIER",
+    "cnpj": "12.689.853/0001-61",
+    "endereco": "RUA JOSE PEREIRA, nº 02 - ANEXO B - CENTRO",
+    "cidade": "Planalto - BA",
+    "contato": "",
+    "telefone": "(77) 9964-9902",
+    "email": ""
+  },
+  {
+    "nome": "12.710.635 Gessyka Ferreira da Silva",
+    "cnpj": "12.710.635/0001-61",
+    "endereco": "Rua Santo Antonio, nº 00 - Varzeas",
+    "cidade": "Baianópolis - BA",
+    "contato": "",
+    "telefone": "(77) 99982-4756",
+    "email": "gessykasilva99@gmail.com"
+  },
+  {
+    "nome": "19.303.559 ROSELI GOMES DE SOUSA - CAROL CONFECCOES",
+    "cnpj": "19.303.559/0001-19",
+    "endereco": "R JOAQUIM PEDRO, nº 88 - CENTRO",
+    "cidade": "SAO JOAO DO PARAISO - MG",
+    "contato": "",
+    "telefone": "(38) 9966-3189",
+    "email": ""
+  },
+  {
+    "nome": "25.986.072 Alexsandro Silva Dias - Emporio Red Estamparia",
+    "cnpj": "25.986.072/0001-80",
+    "endereco": "Travessa Travessa Carlota Silva, nº 190 - Nova Conquista",
+    "cidade": "Cândido Sales - BA",
+    "contato": "",
+    "telefone": "(11) 3410-5819",
+    "email": "emporiored0102@gmail.com"
+  },
+  {
+    "nome": "32.753.737 JEAN MARCOS ARAUJO DOS SANTOS",
+    "cnpj": "32.753.737/0001-71",
+    "endereco": "AVENIDA GOVERNADOR WALDIR PIRES, nº 21 - CANDEAL",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "35.197.529 Nailton do Carmo Silva",
+    "cnpj": "35.197.529/0001-21",
+    "endereco": "10A Rua Lelio Brito, nº 27 - Centro",
+    "cidade": "Caatiba - BA",
+    "contato": "",
+    "telefone": "(77) 98109-7573",
+    "email": "sstampazul@gmail.com"
+  },
+  {
+    "nome": "38.614.507 FABRICIO ALVES NOGUEIRA - VG Print",
+    "cnpj": "38.614.507/0001-08",
+    "endereco": "AV LEONARDO PINHEIRO, nº 61 - LOJA - CENTRO",
+    "cidade": "VARGEM GRANDE DO RIO PARDO - MG",
+    "contato": "",
+    "telefone": "(38) 9882-3672",
+    "email": ""
+  },
+  {
+    "nome": "41.844.227 ALEXSANDRO BARBOSA DOS SANTOS - Enquadrarte Galeria",
+    "cnpj": "41.844.227/0001-09",
+    "endereco": "AVENIDA RUI BARBOSA, nº 1087 - LOJA CCS1 - DERBA",
+    "cidade": "Itaberaba - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "42.782.444 FLAVIA MARIA CONCEICAO DO NASCIMENTO",
+    "cnpj": "42.782.444/0001-76",
+    "endereco": "TRAVESSA SAO GERALDO, nº 54 - ALTO MARON",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(75) 99917-1679",
+    "email": ""
+  },
+  {
+    "nome": "45.003.249 MAICON PEREIRA SANTOS",
+    "cnpj": "45.003.249/0001-99",
+    "endereco": "RUA TUPIGUARANI, nº 15 - Espírito Santo",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "46.858.972 LUCAS SANTOS CAMARA",
+    "cnpj": "46.858.972/0001-12",
+    "endereco": "11A RUA TIRADENTES, nº 434 - TERREO - CENTRO",
+    "cidade": "Itabela - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "4TEX IND E COMERCIO DE TINTAS E SOULÇOES DIGITAIS LTDA",
+    "cnpj": "46.529.748/0002-68",
+    "endereco": "Rua Marcelino Pinto Teixeira, nº 1268 - Sala 01 - Gramado",
+    "cidade": "São Paulo - SP",
+    "contato": "",
+    "telefone": "(11) 98445-0404",
+    "email": "georgea.lima@ellocontabil.com.br"
+  },
+  {
+    "nome": "52.613.994 Elvani Marcio Ribeiro",
+    "cnpj": "52.613.994/0001-15",
+    "endereco": "1A Rua Exuperio Cangussu, nº 574 - Centro",
+    "cidade": "Almenara - MG",
+    "contato": "",
+    "telefone": "(33) 98750-6572",
+    "email": "frihetc@gmail.com"
+  },
+  {
+    "nome": "53.850.389 LEANDRO SOUZA ALMEIDA",
+    "cnpj": "53.850.389/0001-20",
+    "endereco": "RUA BERTINO PASSOS, nº 75 - CENTRO",
+    "cidade": "Jequié - BA",
+    "contato": "",
+    "telefone": "(73) 99846-3331",
+    "email": ""
+  },
+  {
+    "nome": "55.395.864 ALEANDRO SANTOS DE BRITO - Master Decor",
+    "cnpj": "55.395.864/0001-41",
+    "endereco": "AVENIDA BENEDITO LESSA, nº 610 - Antônio Carlos Magalhães",
+    "cidade": "Ipiaú - BA",
+    "contato": "",
+    "telefone": "(73) 8219-4837",
+    "email": ""
+  },
+  {
+    "nome": "55.857.883 Keiliane Lima Araujo Martins",
+    "cnpj": "55.857.883/0001-42",
+    "endereco": "Avenida Marinho de Assis Lebrao, nº 105 - Loja 10A - Centro",
+    "cidade": "Mata Verde - MG",
+    "contato": "",
+    "telefone": "(33) 98858-2433",
+    "email": "lucascazuza007@gmail.com"
+  },
+  {
+    "nome": "56.041.299 GABRIEL SILVA DO NASCIMENTO",
+    "cnpj": "56.041.299/0001-87",
+    "endereco": "10 AVENIDA AV BEIRA MAR, nº 1525 - PRAIA DE ITACIMIRIM",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "56.095.991 GABRIEL TORRES DA COSTA - Planejar Comunicação Visual",
+    "cnpj": "56.095.991/0001-98",
+    "endereco": "RUA ITALO AURELIO, nº 29 - TANCREDO NEVES",
+    "cidade": "Teixeira de Freitas - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "57.688.896 FERNANDO ALVES SANTANA",
+    "cnpj": "57.688.896/0001-60",
+    "endereco": "RUA DAS GAIVOTAS, nº 135 - LETRA A - FONTANA",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 9870-4124",
+    "email": ""
+  },
+  {
+    "nome": "57.912.526 GILBERTO DE ASSIS LEBRAO",
+    "cnpj": "57.912.526/0001-65",
+    "endereco": "RUA PROGRESSO, nº 17 - JATOBA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "59.997.546 WELLINGTON CARVALHO CAMPOS",
+    "cnpj": "59.997.546/0001-01",
+    "endereco": "RUA DA MATRIZ, nº 228 - FREI CALIXTO",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 9918-1192",
+    "email": ""
+  },
+  {
+    "nome": "60.570.598 THALLS SANTOS OLIVEIRA",
+    "cnpj": "60.570.598/0001-86",
+    "endereco": "SITIO POVOADO TABUA DE MARIM, 80-B, RURAL CONTENDAS, nº 80-B - POVOADO TABUA",
+    "cidade": "Maracás - BA",
+    "contato": "",
+    "telefone": "(73) 9178-1889",
+    "email": ""
+  },
+  {
+    "nome": "61.071.538 Edison Alves de Oliveira - Fardamento Caramelo",
+    "cnpj": "61.071.538/0001-81",
+    "endereco": "Rua F, nº 77 - Primavera",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99913-4486",
+    "email": "genteativa102@hormail.com"
+  },
+  {
+    "nome": "62.344.251 Jasiel Meira Martins - M I Confeccoes",
+    "cnpj": "62.344.251/0001-40",
+    "endereco": "Rua Bernardo Fagundes, nº 108 - Santa Rita",
+    "cidade": "Poções - BA",
+    "contato": "",
+    "telefone": "(77) 98829-9021",
+    "email": "i9martins@hotmail.com"
+  },
+  {
+    "nome": "64.574.910 RENATO DONATO GOMES",
+    "cnpj": "64.574.910/0001-60",
+    "endereco": "AVENIDA PRESIDENTE DUTRA, nº 206 - NOVO HORIZONTE",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 9962-1577",
+    "email": ""
+  },
+  {
+    "nome": "64.590.600 PAULO BARBOSA DA SILVA",
+    "cnpj": "64.590.600/0001-30",
+    "endereco": "R PROFESSORA CLARA APARECIDA, nº 157 - CASA B - RAQUEL",
+    "cidade": "SALINAS - MG",
+    "contato": "",
+    "telefone": "(38) 9955-3209",
+    "email": ""
+  },
+  {
+    "nome": "A PLAY S COMERCIO E SERVIÇOS LTDA",
+    "cnpj": "",
+    "endereco": "RUA CASSIMIRO CORREIA E SILVA, nº 10 - CENTRO",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "",
+    "telefone": "(77) 98157-9863",
+    "email": ""
+  },
+  {
+    "nome": "ACENIO - FOTOLINE PERSONALIZADOS LTDA",
+    "cnpj": "32.224.390/0001-70",
+    "endereco": "AVENIDA RIO BAHIA, nº 226 - CENTRO",
+    "cidade": "Manoel Vitorino - BA",
+    "contato": "",
+    "telefone": "(73) 98178-8200",
+    "email": "ancenio@hotmail.com"
+  },
+  {
+    "nome": "Acrilux Comunicacao Visual LTDA",
+    "cnpj": "04.225.816/0001-74",
+    "endereco": "Rua Viriato Ribeiro, nº 33 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99127-4226 / (77) 3424-1636",
+    "email": "setorfiscal@acoplancomtabilidade.com.br"
+  },
+  {
+    "nome": "ADAILTON LIMA RODRIGUES COMUNICACAO VISUAL LTDA - MEGA COMUNICACAO VISUAL",
+    "cnpj": "20.768.294/0001-03",
+    "endereco": "AVENIDA RUY BARBOSA, nº 357 - SALA 102 ANDAR 1 - CENTRO",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "ADENILSON VIEIRA SILVA 08414079679",
+    "cnpj": "27.940.299/0001-10",
+    "endereco": "RUA Belo Horizonte, nº 1478 - CASA TERREO - Sao Joaozinho",
+    "cidade": "SAO JOAO DO PARAISO - MG",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Adriana Pires Lopes - Agora Sim, Comunicacao Visual",
+    "cnpj": "08.487.132/0001-00",
+    "endereco": "Rua Chile, nº 400 - Jurema",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3082-9414",
+    "email": "mackenzie@veloxmail.com.br"
+  },
+  {
+    "nome": "ADRIANA R. DA SILVA OLIVEIRA",
+    "cnpj": "",
+    "endereco": "RUA SANTO ANDRÉ, nº 52 - SÃO VICENTE DE PAULA",
+    "cidade": "Condeúba - BA",
+    "contato": "",
+    "telefone": "(77) 98112-7914",
+    "email": ""
+  },
+  {
+    "nome": "ADRIANO BATISTA DA ROCHA",
+    "cnpj": "",
+    "endereco": "AV. ALMIRANTE BERUTTI, nº 262 - CENTRO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99961-1240",
+    "email": ""
+  },
+  {
+    "nome": "ADRIANO DE JESUS NEVES - CARMENDRI CAMISETAS",
+    "cnpj": "14.193.623/0001-32",
+    "endereco": "RUA RADIAL NORTE A, nº 155 - SANTA MONICA - AYRTON SENNA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98125-9362",
+    "email": ""
+  },
+  {
+    "nome": "Af SA Neto Infocard LTDA",
+    "cnpj": "11.652.998/0001-25",
+    "endereco": "Avenida Itabuna, nº 3168 - Ibirapuera",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3421-6198",
+    "email": "infocard.ba@gmail.com"
+  },
+  {
+    "nome": "Aldecir Almeida Teixeira - Marca Passo Uniformes",
+    "cnpj": "41.519.242/0001-73",
+    "endereco": "Rua do Ipê, nº 167 - Recanto das Árvores",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "ALESSANDRA PIRES DE ALMEIDA",
+    "cnpj": "",
+    "endereco": "QUADRA K, nº 16 - PRIMAVERA 2",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 9995-5838",
+    "email": ""
+  },
+  {
+    "nome": "ALEX DA SILVA BARROS",
+    "cnpj": "50.858.267/0001-92",
+    "endereco": "AVENIDA MANOEL NOVAIS, nº 609 - CENTRO",
+    "cidade": "Paratinga - BA",
+    "contato": "",
+    "telefone": "(77) 99866-9971 / (77) 9866-9971",
+    "email": "alex21cecilia@gmail.com"
+  },
+  {
+    "nome": "Alexandre Andrade da Silva",
+    "cnpj": "004.842.783-71",
+    "endereco": "Rua Polidoro Burlamaqui, nº 2518 - Parque Ideal",
+    "cidade": "Teresina - PI",
+    "contato": "",
+    "telefone": "(86) 98892-9103",
+    "email": ""
+  },
+  {
+    "nome": "ALEXSANDRO SILVA DIAS",
+    "cnpj": "",
+    "endereco": "TRAVESSA CARLOTA SILVA, nº 170 - CENTRO",
+    "cidade": "Cândido Sales - BA",
+    "contato": "",
+    "telefone": "(11) 99683-0424",
+    "email": ""
+  },
+  {
+    "nome": "ALFA DESIGNER LTDA",
+    "cnpj": "13.997.593/0001-54",
+    "endereco": "RUA CONEGO PAULO BENTO, nº 36 - CENTRO",
+    "cidade": "Maracás - BA",
+    "contato": "",
+    "telefone": "(75) 3533-3612",
+    "email": ""
+  },
+  {
+    "nome": "Allan soares de Souza",
+    "cnpj": "103.654.586-51",
+    "endereco": "Av Desembargador Pedro Braga, nº 547 - Centro",
+    "cidade": "Juvenília - MG",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "ANA RITA CONFECÇÕES LTDA",
+    "cnpj": "45.742.401/0001-55",
+    "endereco": "RUA BEVENUTO FERREIRA, nº 55 - CENTRO",
+    "cidade": "Malhada - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "ANDERSON ANDRÉ BOHN",
+    "cnpj": "017.963.159-40",
+    "endereco": "BR 367 - Km 77 - Coroa Vermelha",
+    "cidade": "Santa Cruz Cabrália - BA",
+    "contato": "",
+    "telefone": "(41) 99576-0497",
+    "email": "andersonbohn@gmail.com"
+  },
+  {
+    "nome": "ANDERSON BEZERRA DOS SANTOS - MULT MAIS UNIFORMES E COMUNICACAO",
+    "cnpj": "13.248.359/0001-24",
+    "endereco": "AVENIDA JARDIM DA SAUDADE, nº 569 - CASA - VILA NOVA",
+    "cidade": "Barreiras - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "ANDERSON LOPES DE OLIVEIRA DA SILVA - AL SOLUCOES",
+    "cnpj": "46.458.439/0001-63",
+    "endereco": "10A RUA ALMIR DA ROCHA E SILVA, nº 202 - ALTO DO RECREIO",
+    "cidade": "Poções - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Anderson Silva Sousa - Zebim Comunicacao Com Arte",
+    "cnpj": "21.058.563/0001-00",
+    "endereco": "Avenida Guanambi, nº 1758 - Brasil",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99102-1670",
+    "email": "andresonss@hotmail.com"
+  },
+  {
+    "nome": "ANDRE A. QUADROS SILVA E CIA LTDA",
+    "cnpj": "04.032.097/0001-75",
+    "endereco": "AV REGIS PACHECO, nº 475 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3423-3001",
+    "email": ""
+  },
+  {
+    "nome": "ANDRÉ DE JESUS BRITO",
+    "cnpj": "30.375.782/0001-04",
+    "endereco": "RUA RAIMUNDO CORDEIRO, nº 32 - CENTRO",
+    "cidade": "Encruzilhada - BA",
+    "contato": "",
+    "telefone": "(77) 99950-2559",
+    "email": "ediconte@hotmail.com"
+  },
+  {
+    "nome": "André Sthyfler",
+    "cnpj": "043.933.605-83",
+    "endereco": "Rua Raimundo cordeiro, nº 32",
+    "cidade": "Encruzilhada - BA",
+    "contato": "",
+    "telefone": "(77) 99950-2559",
+    "email": "ediconte@hotmail.com"
+  },
+  {
+    "nome": "ANE ANE SPORTS INDUSTRIA E COMERCIO DE MATERIAIS ESPORTIVOS - Confeccoes Ane Ane",
+    "cnpj": "63.260.756/0001-90",
+    "endereco": "RUA 1 DE JANEIRO, nº 415 - CENTAURO OESTE",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "",
+    "email": "anesilk@hotmail.com"
+  },
+  {
+    "nome": "ANSELMO MARCIO SILVA SANTOS - PINTULGAR",
+    "cnpj": "29.259.244/0001-75",
+    "endereco": "RUA TIRADENTES, S/N - 46390000 - CENTRO",
+    "cidade": "Ibiassucê - BA",
+    "contato": "",
+    "telefone": "(77) 9156-0484",
+    "email": ""
+  },
+  {
+    "nome": "Antonei Santana Prates",
+    "cnpj": "309.563.235-53",
+    "endereco": "Caminho Treze, nº 10 - Urbis V - Zabelê",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99992-1964",
+    "email": "antonei@yahoo.com.br"
+  },
+  {
+    "nome": "Antonio Rodrigo da Silva - Dimac Malhas",
+    "cnpj": "08.092.070/0001-29",
+    "endereco": "Rua Donizete Alves de Lima, nº 276 - Campo de Aviação",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 3441-4165",
+    "email": "egscontabil@gmail.com"
+  },
+  {
+    "nome": "ANTÔNIO SOUZA DE ARAÚJO FILHO - TS CAMISAS E BRINDES",
+    "cnpj": "35.757.609/0001-94",
+    "endereco": "AVENIDA TIRADENTES, nº 425 - CENTRO",
+    "cidade": "Ibotirama - BA",
+    "contato": "",
+    "telefone": "(77) 99868-4947",
+    "email": "toninhosilk2722@gmail.com"
+  },
+  {
+    "nome": "Art & Pel impressão e Sinalização LTDA",
+    "cnpj": "09.385.165/0001-01",
+    "endereco": "Av São Domingos, nº 154 - Alto Alegre",
+    "cidade": "Barra da Estiva - BA",
+    "contato": "",
+    "telefone": "(77) 99930-6001",
+    "email": "contato.artepel@gmail.com"
+  },
+  {
+    "nome": "ART GENIUS LTDA",
+    "cnpj": "04.977.402/0001-00",
+    "endereco": "RUA 2 DE JULHO, nº 335 - POTOSI",
+    "cidade": "Licínio de Almeida - BA",
+    "contato": "",
+    "telefone": "(77) 9119-5012",
+    "email": ""
+  },
+  {
+    "nome": "Artdesign Comercio e Servicos de Personalizacoes LTDA - ARTE DESING ASSESSORIA DE MARKETING E PERSONALIZAÇÃO EIRELI",
+    "cnpj": "03.619.175/0001-70",
+    "endereco": "PC ABDIAS AZEVEDO, nº 64 - MONS ANTONIO SILVA FAGUNDES",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 99968-2100 / (77) 3441-1405",
+    "email": "fiscal@proativacontabil.com"
+  },
+  {
+    "nome": "ARTHUR NOVAIS FERRAZ",
+    "cnpj": "109.559.515-69",
+    "endereco": "RUA WILSON GUSMAO, nº 205 - CENTRO",
+    "cidade": "Itambé - BA",
+    "contato": "",
+    "telefone": "(77) 99997-9323",
+    "email": "novaisarthurferraz@gmail.com"
+  },
+  {
+    "nome": "ASSOCIAÇÃO SEMENTES DO VALE",
+    "cnpj": "24.507.372/0001-77",
+    "endereco": "RUA BELO HORIZONTE, nº 66 - ALVORADA",
+    "cidade": "Salinas - MG",
+    "contato": "",
+    "telefone": "(38) 99955-8825",
+    "email": "thiagooterovale@gmail.com"
+  },
+  {
+    "nome": "ATACADAO DO PAPEL LTDA",
+    "cnpj": "07.014.198/0016-98",
+    "endereco": "Av. Juracy Magalhaes, nº 1700 - BOA VISTA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(71) 3483-5252",
+    "email": "fiscal@papelecia.com.br"
+  },
+  {
+    "nome": "ATN COMERCIO VAREJISTA E ATACADISTA DE ALIMENTOS E BEBIDAS",
+    "cnpj": "25.769.266/0018-72",
+    "endereco": "PÇ DE ABASTECIMENTO, nº 229 - NOVA CONQUISTA",
+    "cidade": "Cândido Sales - BA",
+    "contato": "",
+    "telefone": "(77) 3438-1298",
+    "email": "tributario@arcom.com.br"
+  },
+  {
+    "nome": "AUMENANDRO NASCIMENTO SANTOS",
+    "cnpj": "",
+    "endereco": "RUA JOÃO MEIRA SANTOS - CENTRO",
+    "cidade": "Divisa Alegre - MG",
+    "contato": "",
+    "telefone": "(77) 98805-2453",
+    "email": ""
+  },
+  {
+    "nome": "AURELINO ALVES DOS SANTOS NETO",
+    "cnpj": "",
+    "endereco": "RUA 15 DE NOVEMBRO, nº 59 - SÃO JOÃO",
+    "cidade": "Condeúba - BA",
+    "contato": "",
+    "telefone": "(77) 99121-4664",
+    "email": ""
+  },
+  {
+    "nome": "B2B MIDIAS VISUAIS LTDA",
+    "cnpj": "",
+    "endereco": "RUA A LOT. CAIRU, nº 119 - LOTE 8, QUADRA A - GALPÃO - BOA VISTA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98828-0505",
+    "email": ""
+  },
+  {
+    "nome": "BANCO ITAU S/A",
+    "cnpj": "60.701.190/0001-04",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "BARRETO GRAFICA E COMUNICACAO VISUAL - MURILO HENRIQUE SALES BARRETO",
+    "cnpj": "49.433.922/0001-81",
+    "endereco": "RUA DAS PALMEIRAS, nº 118 - ARRAIAL D’AJUDA - SAO PEDRO",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 99918-5445",
+    "email": "murilofrad@gmail.com"
+  },
+  {
+    "nome": "BIEL MIX",
+    "cnpj": "",
+    "endereco": "AVENIDA DEPUTADO LEONIDAS CARDOSO, nº 466 - CENTRO",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "",
+    "telefone": "(77) 98125-0059",
+    "email": ""
+  },
+  {
+    "nome": "Bispo Confecções Ltda - N & C Confecções",
+    "cnpj": "42.526.322/0001-19",
+    "endereco": "Rua Osvaldo Cruz, nº 144 - Centro",
+    "cidade": "Buerarema - BA",
+    "contato": "",
+    "telefone": "(73) 98119-6424",
+    "email": "carlosvitorbispo@gmail.com"
+  },
+  {
+    "nome": "BLIPS SOLUÇÕES EM ATIVOS LITDA",
+    "cnpj": "35.914.008/0001-48",
+    "endereco": "Avenida Paulo Gracindo, nº 15 - SOLARES DA GAVEA",
+    "cidade": "Uberlândia - MG",
+    "contato": "",
+    "telefone": "(34) 8425-6589",
+    "email": ""
+  },
+  {
+    "nome": "Bonfim e Santos Comunicacao de Placas Visual LTDA - Pontual Placas e Toldos",
+    "cnpj": "42.825.925/0001-11",
+    "endereco": "Rua E Sandoval Moraes, nº 61 - Sandoval Moraes II",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99702-5303",
+    "email": "pontualplaca@hotmail.com"
+  },
+  {
+    "nome": "BRIND MIX GRAFICA E COMERCIO LTDA - BRINDMIX PORTO SEGURO BAHIA",
+    "cnpj": "37.863.976/0001-06",
+    "endereco": "RUA OSCAR DE OLIVEIRA, nº 15 - CENTRO",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "BRINDES GUANAMBI LTDA",
+    "cnpj": "18.778.943/0001-05",
+    "endereco": "RUA TROIANO DE FREITAS, nº 471 - LOTEAMENTO BETEL",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Bruno",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Bruno Alves Souza",
+    "cnpj": "054.370.205-70",
+    "endereco": "Av. Flores da Cunha",
+    "cidade": "Macaúbas - BA",
+    "contato": "",
+    "telefone": "(77) 99938-1613",
+    "email": "bruno_uzf36@hotmail.com"
+  },
+  {
+    "nome": "Bruno Gusmao Menezes",
+    "cnpj": "988.026.235-20",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "C & M - Informatica e Servicos LTDA - CENTRAL INFORMÁTICA",
+    "cnpj": "05.552.124/0001-01",
+    "endereco": "Rua Coronel Gugé, nº 188 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98825-2042",
+    "email": ""
+  },
+  {
+    "nome": "CALANGO ESTAMPARIA E VESTUARIO LIMITADA",
+    "cnpj": "59.965.840/0001-31",
+    "endereco": "RUA QUATRO, nº 1 - Zabelê",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98122-2535",
+    "email": "calango.estamparia05@gmail.com"
+  },
+  {
+    "nome": "CAMISETA LEGAL LTDA",
+    "cnpj": "44.112.765/0001-99",
+    "endereco": "RUA JOSE DE MELO, nº 23 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "CAMPOS & ALVES NETO LTDA - RETROKIDS",
+    "cnpj": "31.783.141/0001-51",
+    "endereco": "RUA A, nº 22 - CONJ INOCOOP II - CANDEIAS",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Canario Fardamento e Malharia LTDA",
+    "cnpj": "20.934.489/0001-86",
+    "endereco": "Avenida Frei Benjamim, nº 108 - Patagônia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98878-0807",
+    "email": "canario10.edsonsouza@gmail.com"
+  },
+  {
+    "nome": "CARLA MORAIS MELO",
+    "cnpj": "",
+    "endereco": "AVENIDA REGIS PACHECO, nº 475 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98803-4189",
+    "email": ""
+  },
+  {
+    "nome": "CARLA REGINA LIMA COSTA SANTANA",
+    "cnpj": "",
+    "endereco": "AVENIDA ANEL DE CONTORNO, nº 23 - CONDOMÍNIO VILA VERDE, QUADRA 6 – CASA 14 - PRIMAVERA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99110-5134",
+    "email": ""
+  },
+  {
+    "nome": "CARLOS VENICIO PINCHEMEL - ART SILK SERIGRAFIA",
+    "cnpj": "16.346.546/0001-39",
+    "endereco": "RUA MARCELINO B. DOS SANTOS, nº 240 - CENTRO",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 9153-7777",
+    "email": "servitec@gni.com.br"
+  },
+  {
+    "nome": "Carmilson Amarildo Oliveira Santos - K-Brindes",
+    "cnpj": "10.190.438/0001-33",
+    "endereco": "Avenida Presidente Castelo Branco, nº 520 - Centro",
+    "cidade": "Mato Verde - MG",
+    "contato": "",
+    "telefone": "(38) 3813-1169",
+    "email": ""
+  },
+  {
+    "nome": "CAROL - LINDA JOIA INDÚSTRIA E COMERCIO DE CONFECÇÕES",
+    "cnpj": "",
+    "endereco": "RUA CARNIERO DE CAMPOS, nº 280 - IPANEMA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98884-4279",
+    "email": ""
+  },
+  {
+    "nome": "Celio de Jesus Caetite - Barra Printing Comunicacao Visual",
+    "cnpj": "11.340.129/0001-65",
+    "endereco": "Avenida Avenida Juracy Magalhaes, nº 202 - Centro",
+    "cidade": "Barra do Choça - BA",
+    "contato": "",
+    "telefone": "(77) 99964-7111",
+    "email": "celiojclan@gmail.com"
+  },
+  {
+    "nome": "CELMA MARCIA LIMA CHAVES BONFIM",
+    "cnpj": "",
+    "endereco": "MANOEL HERMENEGILDO DA SILVA",
+    "cidade": "Dom Basílio - BA",
+    "contato": "",
+    "telefone": "(77) 99171-2000",
+    "email": ""
+  },
+  {
+    "nome": "CELSO MANOEL DOS SANTOS NETO - GRAFICA NOVA IDEIA",
+    "cnpj": "22.062.956/0001-50",
+    "endereco": "AV ALBERTO VICENTE PEREIRA, nº 836 - CENTRO",
+    "cidade": "Divisópolis - MG",
+    "contato": "",
+    "telefone": "(33) 98843-2897",
+    "email": "cpptsocial@gmail.com"
+  },
+  {
+    "nome": "CENTER COPIAS WALMY JR LTDA",
+    "cnpj": "42.709.206/0001-35",
+    "endereco": "RUA DA PITUBA, nº 42 - BELA VISTA",
+    "cidade": "Teixeira de Freitas - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "CHAPADA IMPRESSOS E SERVIÇOS LTDA",
+    "cnpj": "59.852.958/0001-53",
+    "endereco": "RUA ROQUE FAGUNDES DE SOUZA, nº 129 - SAO JOAO",
+    "cidade": "Itaberaba - BA",
+    "contato": "",
+    "telefone": "(38) 99961-9889",
+    "email": ""
+  },
+  {
+    "nome": "Cia do Silk - Industria e Comercio LTDA",
+    "cnpj": "57.596.979/0002-00",
+    "endereco": "Ladeira de Santana, nº 00002A - Edif Montalvao Todo Imovel 2A - Nazaré",
+    "cidade": "Salvador - BA",
+    "contato": "",
+    "telefone": "(71) 3617-9999",
+    "email": "loran@ciadosilk.com"
+  },
+  {
+    "nome": "CÍCERO CORREIA RIBEIRO DE ARAÚJO - DIGITAL IMPRESSÕES E SERVIÇOS LTDA",
+    "cnpj": "",
+    "endereco": "RUA 5 DE NOVEMBRO, nº 35 - CENTRO",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "(73) 98115-8767",
+    "email": ""
+  },
+  {
+    "nome": "CIDA GUEDES PERSONALIZADOS",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "CL Malharia e Confecções Ltda",
+    "cnpj": "63.185.730/0001-24",
+    "endereco": "Rua Felipe dos Santos, nº 212 - Campo de Aviação",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 99992-8469",
+    "email": "cidoleite2@gmail.com"
+  },
+  {
+    "nome": "CLAUDENICE DOS SANTOS AMARAL",
+    "cnpj": "",
+    "endereco": "RUA DA BARRAGEM, nº 706 - GUARANI",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99156-3881",
+    "email": ""
+  },
+  {
+    "nome": "CLEITON BATISTA SANTOS",
+    "cnpj": "001.542.445-62",
+    "endereco": "RUA DA LAVANDERIA, nº 65 - MARALINA",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99113-7352",
+    "email": ""
+  },
+  {
+    "nome": "Cleuber Ferreira De Souza - OffiSilk",
+    "cnpj": "12.479.141/0001-18",
+    "endereco": "Av. Doutor Manoel Novais, nº 658 - Centro",
+    "cidade": "Paratinga - BA",
+    "contato": "",
+    "telefone": "(77) 99985-9252",
+    "email": ""
+  },
+  {
+    "nome": "Cleveland Bispo dos Santos",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Caatiba - BA",
+    "contato": "",
+    "telefone": "(77) 98842-3313",
+    "email": ""
+  },
+  {
+    "nome": "CLÍNICA DR. ALESSANDRO TIBO",
+    "cnpj": "05.810.509/0001-13",
+    "endereco": "Avenida Otávio Santos, nº 395 - CENTRO MÉDICO ALTAMIRANDO - Recreio",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99958-0020",
+    "email": ""
+  },
+  {
+    "nome": "COLORGRAF GRÁFICA EDITORA NORDESTE LTDA",
+    "cnpj": "07.643.418/0001-66",
+    "endereco": "AVENIDA PAULO SOUTO, nº 301 - DISTRITO INDUSTRIAL",
+    "cidade": "Itapetinga - BA",
+    "contato": "Ciro",
+    "telefone": "(77) 99152-9811",
+    "email": "artes2.ba@colrograf.com.br"
+  },
+  {
+    "nome": "CONCEITO DIGITAL LTDA",
+    "cnpj": "26.433.457/0001-83",
+    "endereco": "Rua Descalvado, nº 214 - Renascença",
+    "cidade": "Belo Horizonte - MG",
+    "contato": "",
+    "telefone": "(31) 2528-4968",
+    "email": "pedro@conceitodigitalbh.com.br"
+  },
+  {
+    "nome": "CONECTA EQUIPAMENTOS E SERVICO",
+    "cnpj": "02.736.051/0002-92",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "CONFECCAO DE ROUPAS FACCENTURY LTDA.",
+    "cnpj": "10.374.030/0001-11",
+    "endereco": "RUA DIOGENES VINHAES, nº 183 - TERREOB - CENTRO",
+    "cidade": "Itajuípe - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Confeccoes Antunes & Regata LTDA - Confeccoes Regata",
+    "cnpj": "07.697.448/0001-55",
+    "endereco": "Avenida Amazonas, nº 784 - Sagrada Familia",
+    "cidade": "Taiobeiras - MG",
+    "contato": "",
+    "telefone": "(38) 99155-7152",
+    "email": "conf.regata@hotmail.com"
+  },
+  {
+    "nome": "Copiadora Eli LTDA - Grafica Laserset",
+    "cnpj": "13.326.558/0001-03",
+    "endereco": "Rua dos Escoteiros, nº 402 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3424-4520",
+    "email": "coeficiente@terra.com.br"
+  },
+  {
+    "nome": "Cordeiro Pinturas Publicitarias",
+    "cnpj": "02.575.922/0001-52",
+    "endereco": "Rua Firmiano Luís Ribeiro, nº 150 - Rio Grande",
+    "cidade": "Barreiras - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "D. COELHO ARTIGOS DE FESTAS, ALIMENTOS E EMBALAGENS LTDA - FAÇA FESTA",
+    "cnpj": "35.060.725/0001-50",
+    "endereco": "Avenida Juracy Magalhães, nº 35 - Felícia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98832-8232 / (77) 3028-4884",
+    "email": ""
+  },
+  {
+    "nome": "DANILLO NAVARRO MATTOS & CIA LTDA - DEZ ART S",
+    "cnpj": "10.960.090/0001-16",
+    "endereco": "Largo São Francisco, nº 23 - Centro",
+    "cidade": "Feira de Santana - BA",
+    "contato": "",
+    "telefone": "(75) 98826-7883",
+    "email": "dezzaffiofardamentos@gmail.com"
+  },
+  {
+    "nome": "DANILO DIAS - GS SERVIÇOS TERCEIRIZADOS",
+    "cnpj": "",
+    "endereco": "RUA PEDRO ALVES CUNHA - FELÍCIA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99912-2646",
+    "email": ""
+  },
+  {
+    "nome": "DASS NORDESTE CALCADOS E ARTIGOS ESPORTIVOS S.A",
+    "cnpj": "01.287.588/0008-45",
+    "endereco": "Avenida Juracy Magalhaes, nº 5200 - Jurema",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "DEILTON - BREND'ART LTDA",
+    "cnpj": "05.394.159/0001-51",
+    "endereco": "R. ROSANE RODRIGUES, nº 40 - CENTRO",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "",
+    "telefone": "(77) 99987-3816",
+    "email": ""
+  },
+  {
+    "nome": "Délcio Garcia Alves",
+    "cnpj": "644.295.472-20",
+    "endereco": "Passagem Abelardo Conduru, nº 27 - Sacramenta",
+    "cidade": "Belém - PA",
+    "contato": "",
+    "telefone": "(91) 98209-0775",
+    "email": "delciogarcia10@gmail.com"
+  },
+  {
+    "nome": "DESENCOP - ESTUDIO DE DESENHOS E CÓPIAS HELIOGRAFICAS LTDA",
+    "cnpj": "",
+    "endereco": "RUA JOÃO PESSOA, nº 655 - ABAIXO DO TIRO DE GUERRA - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98822-9227",
+    "email": ""
+  },
+  {
+    "nome": "Design Print Comunicacao Visual LTDA",
+    "cnpj": "39.741.390/0001-96",
+    "endereco": "Rua João Pessoa, nº 677 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3025-7577",
+    "email": "printdigitalvca@gmail.com"
+  },
+  {
+    "nome": "Destak Impressao Digital LTDA",
+    "cnpj": "57.122.626/0001-98",
+    "endereco": "Rua Capitao Odorico Marques, nº 51 - Malvao",
+    "cidade": "Santa Maria da Vitória - BA",
+    "contato": "",
+    "telefone": "(77) 99205-5745",
+    "email": "lcm.contadora@gmail.com"
+  },
+  {
+    "nome": "Distribuidora de Tecidos Bandeira LTDA - Atual Textil",
+    "cnpj": "08.139.705/0001-04",
+    "endereco": "Praça da Bandeira, nº 60 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(79) 3211-1313",
+    "email": "contabilidade@atualtextil.com.br"
+  },
+  {
+    "nome": "DKR COM E SERV PARA VISUAL LTDA",
+    "cnpj": "12.464.874/0001-89",
+    "endereco": "AV SETE DE SETEMBRO, nº 1465 - VILA GALVAO",
+    "cidade": "Guarulhos - SP",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "DLOCAL BRASIL INSTITUICAO DE PAGAMENTO S.A.",
+    "cnpj": "25.021.356/0001-32",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "DORIMAR FERREIRA DA SILVA",
+    "cnpj": "11.777.063/0001-75",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "DORIMAR FERREIRA SILVA",
+    "cnpj": "",
+    "endereco": "RUA DEPULTADO FERREIRA ROCHA, nº 116 - VILA ELISA",
+    "cidade": "Presidente Jânio Quadros - BA",
+    "contato": "",
+    "telefone": "(77) 98833-7353",
+    "email": ""
+  },
+  {
+    "nome": "DUDA ART' INFORMATICA LTDA - DUDA ART' -DG",
+    "cnpj": "08.265.309/0001-15",
+    "endereco": "AVENIDA VIEIRA DE MELO, nº 160 - TERREO - CENTRO",
+    "cidade": "Malhada de Pedras - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "E. Costa Caus LTDA - Grafica Rapida, Casa da Copias E-Print",
+    "cnpj": "05.396.716/0001-73",
+    "endereco": "Praca Nacoes Unidas, nº 13 - Centro",
+    "cidade": "Itamaraju - BA",
+    "contato": "",
+    "telefone": "(73) 99977-5138",
+    "email": "edmarcaus@hotmail.com"
+  },
+  {
+    "nome": "E.p.c.l. Empreendimentos Projetos e Construcoes LTDA - Epc",
+    "cnpj": "03.186.888/0001-97",
+    "endereco": "Avenida Centenário, nº 1420 - Lote 0437 Quadra062 - Rodoviário",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 3441-8300",
+    "email": "vilson@epcl.com.br"
+  },
+  {
+    "nome": "Ebenezer Servicos Graficos LTDA - Grafica Ebenezer",
+    "cnpj": "24.950.087/0001-26",
+    "endereco": "Rua Santos Dumont, nº 385 - Terreo - Centro",
+    "cidade": "Itabela - BA",
+    "contato": "",
+    "telefone": "(73) 98186-6911 / (73) 3261-1709",
+    "email": "tatiane.ermai@hotmail.com"
+  },
+  {
+    "nome": "EDIGLEI SANTOS DA SILVA",
+    "cnpj": "",
+    "endereco": "RUA ADELAR MARIA DE ANDRADE, nº 98 - CAMPINHO",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 98853-6285",
+    "email": ""
+  },
+  {
+    "nome": "Edilton Costa Pinto & Cia LTDA - Artscreen Serigrafia e Sinalizacao",
+    "cnpj": "02.161.059/0001-97",
+    "endereco": "Avenida Otavio Mangabeira, nº 1715 - Lot Morada Nova",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99978-8899",
+    "email": "novalogomarca@gmail.com"
+  },
+  {
+    "nome": "Edimilson C de Almeida - Primicia Comunicacao Visual",
+    "cnpj": "37.569.090/0001-46",
+    "endereco": "Praça Hercílio Lima, nº 409A - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98829-0658",
+    "email": "primiciacvisual@gmail.com"
+  },
+  {
+    "nome": "EDITORA E GRÁFICA M.D.A LTDA",
+    "cnpj": "10.667.460/0001-21",
+    "endereco": "PRAÇA MARIO BATISTA, nº 89 - CENTRO",
+    "cidade": "Camacan - BA",
+    "contato": "MARCOS PAULO",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "EDMILSON OLIVEIRA SILVA - DELTA DESENHOS PLOTAGENS PARA ARQUITETURA E ENGENHARIA",
+    "cnpj": "17.689.502/0001-74",
+    "endereco": "AVENIDA EXPEDICIONÁRIO, nº 595 - RECREIO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3427-0962",
+    "email": "edmilson16@hotmail.com"
+  },
+  {
+    "nome": "EDSON - FOTO ESTRELA PRODUÇOES LTDA",
+    "cnpj": "10.333.963/0001-60",
+    "endereco": "AV DUQUE DE CAXIAS, nº 137 - CENTRO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 3481-2897",
+    "email": "wando@pollynet.com.br"
+  },
+  {
+    "nome": "EDSON VANDO A. DA SILVA JUNIOR",
+    "cnpj": "",
+    "endereco": "RUA EZEQUIEL BATISTA, nº 97 - MARINHO FREITAS",
+    "cidade": "Iguaí - BA",
+    "contato": "",
+    "telefone": "(73) 98866-0729",
+    "email": ""
+  },
+  {
+    "nome": "Ef Guerra Suprimentos Para Comunicacao Visual LTDA - Personalize Suprimentos Para Comunicacao Visual",
+    "cnpj": "49.202.149/0001-42",
+    "endereco": "Rua Plácido de Castro, nº 25 - Letra A - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98823-4080",
+    "email": "siccontabil@hotmail.com"
+  },
+  {
+    "nome": "ELAINE OLIVEIRA SOUZA SILVA",
+    "cnpj": "",
+    "endereco": "RUA DONA LIRA, nº 179B - ZABELÊ",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98848-3291",
+    "email": ""
+  },
+  {
+    "nome": "ELIAS OLIVEIRA GOMES - COPÃO",
+    "cnpj": "12.676.957/0001-31",
+    "endereco": "AV SANTO ANTONIO, nº 132 - CENTRO",
+    "cidade": "Planalto - BA",
+    "contato": "",
+    "telefone": "(77) 99999-0865",
+    "email": "eliasartvida@hotmail.com"
+  },
+  {
+    "nome": "ELTON - GRAFICA REGIONAL",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "",
+    "telefone": "(77) 98800-5268",
+    "email": ""
+  },
+  {
+    "nome": "EMERSON – BELLA VISTA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 9997-1033",
+    "email": ""
+  },
+  {
+    "nome": "ESMERALDA NUNES DOS SANTOS NETA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Igaporã - BA",
+    "contato": "",
+    "telefone": "(77) 99139-7197",
+    "email": ""
+  },
+  {
+    "nome": "Espaço Gráfico - Gráfica Rápida",
+    "cnpj": "",
+    "endereco": "Avenida Ilhéus, nº 2503 - Brasil",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Essencial Comunicacao Visual e Estamparia LTDA",
+    "cnpj": "22.449.042/0001-47",
+    "endereco": "Rua Vieira de Melo, nº 65 - Centro",
+    "cidade": "Anagé - BA",
+    "contato": "",
+    "telefone": "(77) 99997-7481",
+    "email": "paulofunder@hotmail.com"
+  },
+  {
+    "nome": "Estephane G. da Silva O. Reis - Alfa Comunicacao Visual",
+    "cnpj": "38.244.249/0001-15",
+    "endereco": "Avenida Juracy Magalhães, nº 1648 - Felícia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98877-8993",
+    "email": "estephanesilvareis@gmail.com"
+  },
+  {
+    "nome": "Eudalio dos Santos Ferreira - Grafica Brasileira",
+    "cnpj": "02.561.640/0001-04",
+    "endereco": "Av Coronel Santos, nº 43 - Centro",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 99806-8084",
+    "email": "graficabrasileira@hotmail.com"
+  },
+  {
+    "nome": "EUGÊNIO PAIXÃO PEREIRA",
+    "cnpj": "",
+    "endereco": "AVENIDA RUI BARBOSA, nº 159 - CENTRO",
+    "cidade": "Itambé - BA",
+    "contato": "",
+    "telefone": "(77) 99963-5046",
+    "email": ""
+  },
+  {
+    "nome": "FÁBIO - PINTE ARTE E ATELIÊ LTDA",
+    "cnpj": "02.341.892/0001-10",
+    "endereco": "RUA CAICARA, nº 50 - CENTRO",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "",
+    "telefone": "(77) 3444-2663",
+    "email": "consolcontabilidade@hotmail.com"
+  },
+  {
+    "nome": "FÁBIO - W NORDESTE TECIDOS LTDA",
+    "cnpj": "18.210.939/0001-46",
+    "endereco": "AV JUSCELINO KUBTSCHECJ, nº 1499 - PITUBA",
+    "cidade": "Poções - BA",
+    "contato": "",
+    "telefone": "(75) 99258-7626",
+    "email": "controladoria@wnordestetecidos.com.br"
+  },
+  {
+    "nome": "FABRICATTO CAMISETAS LTDA",
+    "cnpj": "05.483.083/0001-30",
+    "endereco": "Avenida Jose Neves Teixeira, nº 2234 - IPANEMA",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99902-5856 / (77) 3451-4675",
+    "email": "jetcontabilidade@hotmail.com"
+  },
+  {
+    "nome": "FACEBOOK",
+    "cnpj": "13.347.016/0001-17",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Facil Brindes e Impressoes LTDA",
+    "cnpj": "35.827.132/0001-76",
+    "endereco": "Rua Washington Luís, nº 385 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99135-6890",
+    "email": "contabilidadelemos@hotmail.com"
+  },
+  {
+    "nome": "FARMACIA DA PRACINHA LTDA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "FELIPE DE SOUZA MIRANDA",
+    "cnpj": "",
+    "endereco": "RUA PARAMIRIM, nº 434 - CENTRO",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 9968-0282",
+    "email": ""
+  },
+  {
+    "nome": "FERNANDA LUISA NASCIMENTO MACEDO SANTOS",
+    "cnpj": "",
+    "endereco": "RUA SOUZA, nº 40 - ANDAR 1 - CENTRO",
+    "cidade": "Floresta Azul - BA",
+    "contato": "",
+    "telefone": "(77) 98182-4382",
+    "email": "fernandaluisan@yahoo.com.br"
+  },
+  {
+    "nome": "Ferreira & Santos LTDA - Squadro Molduras & Design",
+    "cnpj": "14.051.432/0001-36",
+    "endereco": "RUA SOFRENDO SAMPAIO, nº 95 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98831-5543",
+    "email": "tccsoares@yahoo.com.br"
+  },
+  {
+    "nome": "Flávia Pires Nunes - Power Hoper",
+    "cnpj": "13.695.707/0001-01",
+    "endereco": "Rua da Conquista, nº 393 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98847-3057",
+    "email": "powerhope@hotmail.com.br"
+  },
+  {
+    "nome": "Folhita Comunicacao Visual e Brindes LTDA",
+    "cnpj": "18.957.542/0001-12",
+    "endereco": "Rua São Lourenço, nº 807 - Santa Lúcia",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "(73) 99921-9292",
+    "email": "mkt.ledfolhita@gmail.com"
+  },
+  {
+    "nome": "FORTIORI CAMISETAS - TUZZON CONFECÇÕES EIRELI-ME",
+    "cnpj": "09.626.190/0001-21",
+    "endereco": "AV. DECIO CERQUEIRA, nº 23 - PRISCO VIANA",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 99907-0609",
+    "email": "contabil@shirteria.com.br"
+  },
+  {
+    "nome": "FOTO AMARAL LTDA",
+    "cnpj": "02.878.620/0001-53",
+    "endereco": "R VIRGILIO GRAO MOGOL, nº 220 - CENTRO",
+    "cidade": "SALINAS - MG",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Francisco José Caetano de Souza",
+    "cnpj": "492.351.503-10",
+    "endereco": "Rua José Vilar, nº 1450 - Apto 1001 - Aldeota",
+    "cidade": "Fortaleza - CE",
+    "contato": "",
+    "telefone": "(85) 99748-0045",
+    "email": ""
+  },
+  {
+    "nome": "G3 Confeccoes e Serigrafia LTDA",
+    "cnpj": "02.655.658/0001-67",
+    "endereco": "Rua São Paulo, nº 600 - Bela Vista",
+    "cidade": "Virgem da Lapa - MG",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "GAMA SUPRIMENTOS LTDA",
+    "cnpj": "69.105.797/0001-98",
+    "endereco": "AVENIDA ALIOMAR BALEEIRO, nº 000008 - LOJA:201 - SAO CRISTOVAO",
+    "cidade": "Salvador - BA",
+    "contato": "",
+    "telefone": "",
+    "email": "compras.korumcv01@gmail.com"
+  },
+  {
+    "nome": "Garra Comunicacao Visual LTDA",
+    "cnpj": "53.906.950/0001-46",
+    "endereco": "Avenida Prefeito Elson Neves de Oliveira, nº 267 - Comodo - Centro",
+    "cidade": "Tanque Novo - BA",
+    "contato": "",
+    "telefone": "(77) 98117-0942 / (77) 3444-1101",
+    "email": "consolnet@gmail.com"
+  },
+  {
+    "nome": "GEANILDO SANTOS NUNES - PLANETA NEWS COMERCIO, SERVICO",
+    "cnpj": "",
+    "endereco": "RUA ISAQUE ALVES DOS SANTOS, nº 350 - SÃO CRISTOVÃO",
+    "cidade": "Caculé - BA",
+    "contato": "",
+    "telefone": "(77) 98109-9760",
+    "email": ""
+  },
+  {
+    "nome": "GERAB & ANDRADE COMERCIO E TRANSPORTE DE COMBUSTIVEIS LTDA - POSTO FILIPINAS",
+    "cnpj": "45.698.618/0001-05",
+    "endereco": "AVENIDA FILIPINAS, nº 365 - L. 01 02 03 04 E 05 QUADRA C LOT. JESSICA ESQUINA - JUREMA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Geraldo Aparecido dos Santos - Cpf - Hb Confeccoes",
+    "cnpj": "03.502.004/0001-66",
+    "endereco": "Praca Dr Jose Cantidio, nº 220 - Letra A - Centro",
+    "cidade": "Rio Pardo de Minas - MG",
+    "contato": "Igor",
+    "telefone": "(38) 3824-1204",
+    "email": "fabiocontabilidade@bol.com.br"
+  },
+  {
+    "nome": "Gessiara Costa Souza - WG Arquitetos",
+    "cnpj": "916.653.705-30",
+    "endereco": "Rua Atilio Pereira de Oliveira, nº 343 - Sandoval Moraes",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Gilma Cruz de Sousa - Adrisilk",
+    "cnpj": "36.392.582/0001-46",
+    "endereco": "Rua Pedra Azul, nº 984 - Santos Cruzeiro",
+    "cidade": "Taiobeiras - MG",
+    "contato": "",
+    "telefone": "(38) 99201-4227",
+    "email": "adrisilk2@gmail.com"
+  },
+  {
+    "nome": "Gilmar Pereira da Silva de Conquista - Malhas Brendo",
+    "cnpj": "05.374.471/0001-83",
+    "endereco": "Avenida Paraíba, nº 1260 - Brasil",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Gilton Lopes",
+    "cnpj": "514.328.385-04",
+    "endereco": "Rua Chile, nº 400 - Jurema",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 8824-0397",
+    "email": "agorasimbahia@hotmail.com"
+  },
+  {
+    "nome": "Gilvanildo Manoel da Silva - Bsk",
+    "cnpj": "26.739.175/0001-09",
+    "endereco": "Rua Rui Barbosa, nº 814 - São Paulo",
+    "cidade": "Poções - BA",
+    "contato": "",
+    "telefone": "(77) 98853-3023",
+    "email": "gilbusuka@gmail.com"
+  },
+  {
+    "nome": "Glauber Oliveira Sena",
+    "cnpj": "026.929.385-00",
+    "endereco": "Rua Rui Barbosa, nº 53 - Centro",
+    "cidade": "Ibicaraí - BA",
+    "contato": "",
+    "telefone": "(73) 98182-4382",
+    "email": "binho_sena88@yahoo.com.br"
+  },
+  {
+    "nome": "GLAUBER OLIVEIRA SENA - FERNANDA LUISA NASCIMENTO MACEDO SANTOS - GF PERSONALIZACOES",
+    "cnpj": "28.677.640/0001-50",
+    "endereco": "RUA SOUZA, nº 40 - CENTRO",
+    "cidade": "Floresta Azul - BA",
+    "contato": "",
+    "telefone": "(73) 98182-4382",
+    "email": "fernandaluisan@yahoo.com.br"
+  },
+  {
+    "nome": "GOL LINHAS AEREAS SA",
+    "cnpj": "07.575.651/0001-59",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Goncalves & Gomes Toldos LTDA - Hd Coberturas e Comunicacao Visual Goncalves & Gomes Toldos",
+    "cnpj": "27.927.226/0001-99",
+    "endereco": "Avenida Princesa Isabel, nº 1917 - GALPÃO - Conquista",
+    "cidade": "Ilhéus - BA",
+    "contato": "",
+    "telefone": "(73) 99945-0207",
+    "email": "adm@hdtoldos.com.br"
+  },
+  {
+    "nome": "GPS EDITORA E COMUNICACAO VISUAL LTDA - GPS COMUNICACAO VISUAL",
+    "cnpj": "06.052.953/0001-80",
+    "endereco": "RUA NOSSA SENHORA DAJUDA, nº 126 - A - SANTA ROSA DE LIMA",
+    "cidade": "Teixeira de Freitas - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "GRÁFICA & EDITORA UNIÃO LTDA",
+    "cnpj": "",
+    "endereco": "ROD BR/430, nº 100 - BRAS",
+    "cidade": "Caetité - BA",
+    "contato": "NELSON",
+    "telefone": "(77) 99962-1536",
+    "email": ""
+  },
+  {
+    "nome": "Gráfica Cloud",
+    "cnpj": "",
+    "endereco": "Avenida Lauro de Freitas, nº 142 - Galeria Panvicon, 1° Piso, Sala E3 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99176-5849",
+    "email": ""
+  },
+  {
+    "nome": "GRAFICA COLLORE",
+    "cnpj": "32.944.444/0001-71",
+    "endereco": "Avenida Bartolomeu de Gusmão, nº 1038 - Jurema",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98882-6300",
+    "email": ""
+  },
+  {
+    "nome": "Gráfica Criativa",
+    "cnpj": "",
+    "endereco": "Avenida Paramirim, nº 726A - Ibirapuera",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98157-0577",
+    "email": ""
+  },
+  {
+    "nome": "GRÁFICA ERZ7",
+    "cnpj": "",
+    "endereco": "Avenida Salvador, nº 935 - Brasil",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98888-2053",
+    "email": ""
+  },
+  {
+    "nome": "GRAFICA IBIPITANGA LTDA - NILTON",
+    "cnpj": "",
+    "endereco": "RUA LIOBINO COIMBRA, nº 92 - CENTRO",
+    "cidade": "Ibipitanga - BA",
+    "contato": "",
+    "telefone": "(77) 99118-3482",
+    "email": ""
+  },
+  {
+    "nome": "GRAFICA LIDER LIVRAMENTO LTDA",
+    "cnpj": "",
+    "endereco": "AV DR NELSON LEAL, nº 75 - CENTRO",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "",
+    "telefone": "(77) 99807-4224",
+    "email": ""
+  },
+  {
+    "nome": "Grafica Log",
+    "cnpj": "05.270.818/0001-48",
+    "endereco": "Rua João Pessoa, nº 616 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 2102-8080",
+    "email": "graficalog@graficalog.com.br"
+  },
+  {
+    "nome": "GRAFICA SSNET LTDA",
+    "cnpj": "13.018.963/0001-64",
+    "endereco": "AV. OSÓRIO ADRIÃO DA ROCHA, nº 170B - CENTRO",
+    "cidade": "São João do Paraíso - MG",
+    "contato": "Junior",
+    "telefone": "(38) 9961-9889",
+    "email": "junior@ssnet.com.br"
+  },
+  {
+    "nome": "Gráfica Vitória Embalagens",
+    "cnpj": "00.459.191/0001-54",
+    "endereco": "Rua Clarice Lispector, nº 60 - Boa Vista",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3424-3392",
+    "email": ""
+  },
+  {
+    "nome": "GRECIVALDO FRANCISCO SILVA - ME",
+    "cnpj": "09.561.373/0001-06",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "GUEDES SOLUÇOES GRAFICAS LTDA - UNIGRAF SOLUCOES GRAFICAS",
+    "cnpj": "27.800.588/0001-14",
+    "endereco": "RUA FELINTO MULLER, nº 31 - CENTRO",
+    "cidade": "Teixeira de Freitas - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Hd Publicidade LTDA",
+    "cnpj": "58.027.067/0001-08",
+    "endereco": "Rua Benjamim Constant, nº 151 - Centro",
+    "cidade": "Santa Maria da Vitória - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "HÉLIO - NORDESTE INDUSTRIA E COMERCIO DE ARTIGOS DE VESTUARIO",
+    "cnpj": "",
+    "endereco": "RUA MARECHAL FLORIANO PEIXOTO, nº 277 - CENTRO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 3481-4197",
+    "email": ""
+  },
+  {
+    "nome": "Hvc Filho LTDA - Agavaz Cumunicacao Visual",
+    "cnpj": "53.694.302/0001-73",
+    "endereco": "Travessa 02 de Julho, nº 62 - Centro",
+    "cidade": "Canavieiras - BA",
+    "contato": "",
+    "telefone": "(73) 99854-5485",
+    "email": "salsacontabilidade@bol.com.br"
+  },
+  {
+    "nome": "Hyuri - Funcionário Arkom",
+    "cnpj": "",
+    "endereco": "Rua Santiago, nº 300 - Jurema",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "IDEAL COMMERCE LTDA",
+    "cnpj": "28.780.537/0001-30",
+    "endereco": "AV IRAQUE, nº 238 - GRANADA",
+    "cidade": "Uberlândia - MG",
+    "contato": "",
+    "telefone": "(34) 9909-5038",
+    "email": ""
+  },
+  {
+    "nome": "Ideal Porto Print Servicos LTDA",
+    "cnpj": "43.466.869/0001-39",
+    "endereco": "Avenida Ayrton Senna, nº 74 - Cambolo - Sede",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 99993-4007",
+    "email": "crisservicos11@gmail.com"
+  },
+  {
+    "nome": "IDELMA DOS SANTOS NOBRE",
+    "cnpj": "22.060.341/0001-95",
+    "endereco": "RUA DOM BOSCO, S/N - CASA - SAO FRANCISCO",
+    "cidade": "Carinhanha - BA",
+    "contato": "",
+    "telefone": "(77) 99850-8766",
+    "email": "dellnobre@yahoo.com.br"
+  },
+  {
+    "nome": "IGREJA BATISTA NOVA SIÃO",
+    "cnpj": "13.243.126/0001-39",
+    "endereco": "Rua Sifredo Pedral Sampaio, nº 257 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98819-0598 / (77) 2101-2656",
+    "email": "novasiaog12@hotmail.com"
+  },
+  {
+    "nome": "INSTITUTO GLASS DE NEUROLOGIA E CARDIOLOGIA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Internet HE Net",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "IRBC CONTABILIDADE LTDA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Iuri Arkom",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "IVANA ALVES SOUZA ME",
+    "cnpj": "00.098.730/0001-77",
+    "endereco": "Travessa do Mercado Municipal, S/N - Varzea Grande",
+    "cidade": "Caculé - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "IVANIA ALVES SOUZA - EVY’S UNIFOR",
+    "cnpj": "",
+    "endereco": "R. TENENTE JOSÉ RAIMUNDO DE CASTRO, nº 94 - CENTRO",
+    "cidade": "Caculé - BA",
+    "contato": "",
+    "telefone": "(77) 98844-4411",
+    "email": ""
+  },
+  {
+    "nome": "Ivanilde Ribeiro Santaa",
+    "cnpj": "035.235.245-04",
+    "endereco": "Rua Pedro Bittencourt Ferraz, nº 565A - Morada dos Passaros 2",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(11) 96723-5121",
+    "email": "unitedrh27@gmail.com"
+  },
+  {
+    "nome": "IVO SANTOS BARRETO - Criativo Camisetas",
+    "cnpj": "11.713.448/0001-79",
+    "endereco": "Praça Maringá, nº 54 - Centro",
+    "cidade": "Jequié - BA",
+    "contato": "",
+    "telefone": "(73) 8843-5785 / (73) 3527-4222",
+    "email": "criativocamisetas@hotmail.com"
+  },
+  {
+    "nome": "J C de Oliveira LTDA - Bureau Comunicação Visual",
+    "cnpj": "38.310.907/0001-20",
+    "endereco": "Avenida Bartolomeu de Gusmão, nº 765 - Letra B - Recreio",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98853-0137",
+    "email": "bureaudeimpressao@outlook.com"
+  },
+  {
+    "nome": "J S CAETITE SERVICOS DE INFORMATICA - CENTRAL GRAFICA",
+    "cnpj": "28.516.118/0001-96",
+    "endereco": "RUA DA GRANJA, nº 504 - LETRA A - CANDEIAS",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3028-0024",
+    "email": ""
+  },
+  {
+    "nome": "J S Silva - Imprima +",
+    "cnpj": "17.083.586/0001-06",
+    "endereco": "Rua Emilia de Abreu, nº 58 - Centro",
+    "cidade": "Caetanos - BA",
+    "contato": "",
+    "telefone": "(77) 98849-0213",
+    "email": "joaosspt@hotmail.com"
+  },
+  {
+    "nome": "JAILSON - STAR COLOR",
+    "cnpj": "42.716.225/0002-70",
+    "endereco": "",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3422-4882",
+    "email": "mackenzie@veloxmail.com.br"
+  },
+  {
+    "nome": "JANEELLE - GRÁFICA DIAS & DIAS LTDA",
+    "cnpj": "10.213.156/0001-04",
+    "endereco": "RUA MENDO CORREA, nº 08 - ALVORADA",
+    "cidade": "Salinas - MG",
+    "contato": "",
+    "telefone": "(38) 9844-1535",
+    "email": "contsena@uai.com.br"
+  },
+  {
+    "nome": "JARDEL BRUNO LIMA SILVA - M CAMISETAS E PERSONALIZACOES",
+    "cnpj": "",
+    "endereco": "RUA 15 DE NOVEMBRO, nº 35 - CENTRO",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 99941-7156",
+    "email": ""
+  },
+  {
+    "nome": "JARDIM DAS BORBOLETAS",
+    "cnpj": "",
+    "endereco": "AVENIDA MANOEL CACULÉ, nº 199 - COPACABANA",
+    "cidade": "Caculé - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Jassi Nascimento",
+    "cnpj": "",
+    "endereco": "Tv. Parcelar, nº 54 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "JB Bruno",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "JBA COMERCIO DE CONFECCOES LTDA - JBA CONFECCOES",
+    "cnpj": "05.565.702/0001-36",
+    "endereco": "RUA HOMERO, nº 21 - CENTRO",
+    "cidade": "MONTALVANIA - MG",
+    "contato": "",
+    "telefone": "(38) 3614-1635",
+    "email": "geovannybelem@gmail.com"
+  },
+  {
+    "nome": "JEAN DE ABREU BATISTA - GRÁFICA SPARTA COMUNICAÇÃO V.",
+    "cnpj": "",
+    "endereco": "AVENIDA PRESIDENTE VARGAS, nº 72 - ALTO MARON",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98842-5157",
+    "email": ""
+  },
+  {
+    "nome": "JEAN JORGE FERNANDES",
+    "cnpj": "",
+    "endereco": "RUA GETULIO VARGAS - TERREO - CENTRO",
+    "cidade": "Riacho de Santana - BA",
+    "contato": "",
+    "telefone": "(77) 99993-6676",
+    "email": ""
+  },
+  {
+    "nome": "Jean Morais Dutra Júnior",
+    "cnpj": "07.330.438/0001-87",
+    "endereco": "Rua do Alecrim, nº 331 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 8135-3150",
+    "email": ""
+  },
+  {
+    "nome": "Jeova Paiva Santos - Mw Etiquetas e Rotulos",
+    "cnpj": "45.765.885/0001-58",
+    "endereco": "Rua Gerson Moreira, nº 31 - Jatobá",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98813-3840",
+    "email": "mwconquista@gmail.com"
+  },
+  {
+    "nome": "JF DE BRITO FILHO - FERRAZ FILHO CAMISETAS",
+    "cnpj": "",
+    "endereco": "RUA JOSE PORTO, nº 106 - CENTRO",
+    "cidade": "Cândido Sales - BA",
+    "contato": "",
+    "telefone": "(77) 98809-7462",
+    "email": ""
+  },
+  {
+    "nome": "JOÃO - GRÁFICA MARTINS E SILVA LTDA",
+    "cnpj": "05.683.613/0001-94",
+    "endereco": "RUA SÃO JOÃO DEL REI - CENTRO",
+    "cidade": "Nanuque - MG",
+    "contato": "",
+    "telefone": "(33) 98803-3070",
+    "email": ""
+  },
+  {
+    "nome": "JOÃO CARLOS SANTANA PIRES",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Tanhaçu - BA",
+    "contato": "",
+    "telefone": "(77) 99977-0662",
+    "email": ""
+  },
+  {
+    "nome": "JOAO GOES NETO - LASER MUNDIAL",
+    "cnpj": "04.904.990/0001-43",
+    "endereco": "",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3422-3913",
+    "email": "contabilidadeaudiplan@hotmail.com"
+  },
+  {
+    "nome": "JOÃO SOUZA SILVA",
+    "cnpj": "",
+    "endereco": "RUA EMÍLIO DE ABREU, nº 58 - CENTRO",
+    "cidade": "Caetanos - BA",
+    "contato": "",
+    "telefone": "(77) 98130-6585",
+    "email": ""
+  },
+  {
+    "nome": "JOELMA P. MAGALHÃES",
+    "cnpj": "",
+    "endereco": "RUA IPIRANGA, nº 8 - Centro",
+    "cidade": "Sítio do Mato - BA",
+    "contato": "",
+    "telefone": "(77) 98837-4046",
+    "email": ""
+  },
+  {
+    "nome": "Jônatas Lemos Ramos",
+    "cnpj": "055.109.935-61",
+    "endereco": "Rua Capitão Silvino de Araújo - Joaquim Romão",
+    "cidade": "Jequié - BA",
+    "contato": "",
+    "telefone": "(73) 8833-8384",
+    "email": "natan_show@hotmail.com"
+  },
+  {
+    "nome": "Jose Adelmar Carvalho de Sousa - Vidrebox.com",
+    "cnpj": "10.201.466/0001-09",
+    "endereco": "Avenida Eujacio Britto, nº 10 - Jardim Guaruja",
+    "cidade": "Macarani - BA",
+    "contato": "",
+    "telefone": "(77) 98861-4034",
+    "email": "vidrebox@yahoo.com.br"
+  },
+  {
+    "nome": "José Ângelo Stocco Folle",
+    "cnpj": "008.050.055-28",
+    "endereco": "27 de maio, nº 21 - Baianao",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 99995-4466",
+    "email": "potirastocco@hotmail.com"
+  },
+  {
+    "nome": "JOSÉ ANTÔNIO DA SILVA FILHO - STUDIO ESTAMP. FARDAMENTOS",
+    "cnpj": "",
+    "endereco": "RUA A1, nº 50A - BRUNO BACELAR",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98883-0588",
+    "email": ""
+  },
+  {
+    "nome": "JOSÉ MARQUES PEREIRA DE OLIVEIRA - CAPA ARTES (CAPACETE)",
+    "cnpj": "",
+    "endereco": "RUA ANTÔNIO DAVID DE SOUZA, nº 103 - BOM JESUS DO MONTE",
+    "cidade": "Jacaraci - BA",
+    "contato": "",
+    "telefone": "(77) 99122-8732",
+    "email": ""
+  },
+  {
+    "nome": "JOSE RUFINO DA SILVA JUNIOR",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Rio do Antônio - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "JOSEFA AURELIO PEREIRA",
+    "cnpj": "",
+    "endereco": "RUA RUI BARBOSA, nº 54 - CENTRO",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 9991-2448",
+    "email": ""
+  },
+  {
+    "nome": "Josenilton Aparecido Oliveira Vieira",
+    "cnpj": "24.590.261/0001-77",
+    "endereco": "Rua José Antônio do Nascimento, nº 503 - Irmã Dulce",
+    "cidade": "Botuporã - BA",
+    "contato": "",
+    "telefone": "(77) 99150-2394",
+    "email": "niltonoliveiraalte@gmail.com"
+  },
+  {
+    "nome": "Josiele Cordeiro Rocha",
+    "cnpj": "074.478.825-00",
+    "endereco": "Rua C, nº 19 - São Pedro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98851-5223",
+    "email": "josielecordeiro331@gmail.com"
+  },
+  {
+    "nome": "JOSINETE FERREIRA GONÇALVE DOS SANTOS",
+    "cnpj": "",
+    "endereco": "PRAÇA JOAQUIM CORREIA, nº 15 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98169-4334",
+    "email": ""
+  },
+  {
+    "nome": "Josmar Jose de Matos",
+    "cnpj": "01.566.415/0001-90",
+    "endereco": "Rua Argemiro Aguilar, nº 1047 - Centro",
+    "cidade": "Almenara - MG",
+    "contato": "",
+    "telefone": "(33) 98846-3273",
+    "email": "guiplotter4@gmail.com"
+  },
+  {
+    "nome": "JP SERVICOS GRAFICOS LTDA - GRAFICA ESMERALDA",
+    "cnpj": "14.623.382/0001-14",
+    "endereco": "RUA MARECHAL FLORIANO, nº 1206 - CENTRO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99936-8626",
+    "email": "grafica.esmeralda.ba@hotmail.com"
+  },
+  {
+    "nome": "JR GRÁFICA RÁPIDA",
+    "cnpj": "09.021.173/0001-60",
+    "endereco": "Avenida Frei Benjamim, nº 102 - Patagônia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "JUCINEIA PEREIRA SANTOS - H. VAZ FACHADAS E SERVICOS",
+    "cnpj": "10.299.660/0001-79",
+    "endereco": "TRAVESSA 2 DE JULHO, nº 62 - CENTRO",
+    "cidade": "Canavieiras - BA",
+    "contato": "",
+    "telefone": "(73) 99983-1303",
+    "email": "contadados@bol.com.br"
+  },
+  {
+    "nome": "KALUNGA SA",
+    "cnpj": "43.283.811/0210-76",
+    "endereco": "AV OLIVIA FLORES, nº 2500 - CANDEIAS",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "KAUANNY LIMA DE M. FERREIRA",
+    "cnpj": "",
+    "endereco": "AV. 7 DE SETEMBRO, nº 8 - AO LADO DA IGREJA IRMÃ DULCE - CENTRO",
+    "cidade": "Serra Dourada - BA",
+    "contato": "",
+    "telefone": "(77) 99984-6870",
+    "email": ""
+  },
+  {
+    "nome": "Kellygraf e Editora LTDA - Kelly Graf Editora",
+    "cnpj": "13.495.106/0001-55",
+    "endereco": "Rua da Misericórdia, nº 280 - Letra A - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99907-7776",
+    "email": "kellygraf1202@gmail.com"
+  },
+  {
+    "nome": "Kings Store Comercial LTDA - Kings Stores",
+    "cnpj": "45.108.401/0001-06",
+    "endereco": "Avenida Tia Sônia, nº 03 - Boa Vista",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98123-0536",
+    "email": "contato@kingssports.com.br"
+  },
+  {
+    "nome": "KLEBER OLIVEIRA MOREIRA",
+    "cnpj": "020.043.245-11",
+    "endereco": "Rua Aracatu, nº 341 - Patagônia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99824-0936",
+    "email": "lojamagazinemoreira2015@gmail.com"
+  },
+  {
+    "nome": "L Cabral Pinheiro - Nova Textil",
+    "cnpj": "34.880.751/0001-61",
+    "endereco": "Praça da Bandeira, nº 3 A - Loja 4 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98812-5126",
+    "email": "cristinacabrall@hotmail.com"
+  },
+  {
+    "nome": "L F RODRIGUES LTDA - LUCAS BRINDES",
+    "cnpj": "35.329.381/0001-31",
+    "endereco": "RUA GERSON MOREIRA, nº 500 - PATAGONIA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99924-5496",
+    "email": "lucascartoes@hotmail.com"
+  },
+  {
+    "nome": "L N Comercio de Tecidos LTDA - Atacadao das Fabricas",
+    "cnpj": "30.317.905/0001-50",
+    "endereco": "Praça da Bandeira, nº 175 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98805-5503",
+    "email": "pereiracontabil@msn.com"
+  },
+  {
+    "nome": "L.A. GUASSU - MAQUINAS E EQUIPAMENTOS LTDA",
+    "cnpj": "33.771.086/0001-05",
+    "endereco": "AV DOUTOR FRANCISCO XAVIER TODA, nº 540 - CILO 3",
+    "cidade": "LONDRINA - PR",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Laboratorio Dental Maisson LTDA",
+    "cnpj": "54.167.718/0001-04",
+    "endereco": "Rua Treze de Maio, nº 17 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3421-3332",
+    "email": "laboratorio_maisson@hotmail.com"
+  },
+  {
+    "nome": "LABORATORIO FOTOG. BASICOLOR LTDA",
+    "cnpj": "",
+    "endereco": "RUA HERMANO DE SOUZA, nº 415 - CENTRO",
+    "cidade": "Almenara - MG",
+    "contato": "",
+    "telefone": "(33) 99977-2405",
+    "email": ""
+  },
+  {
+    "nome": "LARICIA RODRIGUES DOS SANTOS",
+    "cnpj": "",
+    "endereco": "RUA MONTES CLAROS, nº 80 - RECREIO",
+    "cidade": "Cachoeira de Pajeú - MG",
+    "contato": "",
+    "telefone": "(33) 98869-0909",
+    "email": ""
+  },
+  {
+    "nome": "LATORRES DISTRIBUIDORA LTDA",
+    "cnpj": "02.028.356/0001-69",
+    "endereco": "R UNAI, nº 235 - BOM JARDIM",
+    "cidade": "Taiobeiras - MG",
+    "contato": "",
+    "telefone": "(38) 9930-0801",
+    "email": ""
+  },
+  {
+    "nome": "LÁZARO ANDRADE DO NASCIMENTO",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Poções - BA",
+    "contato": "",
+    "telefone": "(77) 98841-0910",
+    "email": ""
+  },
+  {
+    "nome": "LAZARO FERREIRA DA SILVA - GRAFICA DIGITAL COLIBRI",
+    "cnpj": "27.381.457/0001-40",
+    "endereco": "RUA NITEROI, nº 830 - SANTA LUZIA",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99946-7585",
+    "email": "colibrigrafgbi@gmail.com"
+  },
+  {
+    "nome": "Leandro Amorim Macedo - Dina Confeccoes",
+    "cnpj": "13.568.784/0001-09",
+    "endereco": "",
+    "cidade": "Barra do Choça - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "LEANDRO BARROS - L B FREITAS MATERIAL PUBLICITARIOS EIRELI",
+    "cnpj": "26.331.549/0001-52",
+    "endereco": "RUA BRIGADEIRO EDUARDO GOES, nº 260 - FACULDADE MONTENEGRO - CENTRO",
+    "cidade": "Ibicaraí - BA",
+    "contato": "",
+    "telefone": "(73) 9137-0557",
+    "email": "leandrobarrosartes@gmail.com"
+  },
+  {
+    "nome": "LEILA MARTINS DE JESUS",
+    "cnpj": "",
+    "endereco": "RUA LUIZ OTAVIO FRANCO, nº 410 - PLANALTO",
+    "cidade": "Berizal - MG",
+    "contato": "",
+    "telefone": "(38) 9903-9844",
+    "email": ""
+  },
+  {
+    "nome": "LEONARDO REIS SILVA - IDEAL COMUNICACOES",
+    "cnpj": "08.886.958/0001-33",
+    "endereco": "RUA JOANA DARC, nº 177 - CENTRO",
+    "cidade": "Itarantim - BA",
+    "contato": "",
+    "telefone": "(73) 98166-1898",
+    "email": ""
+  },
+  {
+    "nome": "LIDIANE SOUZA DOS SANTOS - TINA CONFECÇÕES",
+    "cnpj": "17.254.382/0001-82",
+    "endereco": "Rua Cassiano Santos, nº 33 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98827-5742",
+    "email": ""
+  },
+  {
+    "nome": "LINDA JÓIA INDÚSTRIA E COMERCIO DE CONFECÇÕES LTDA",
+    "cnpj": "03.616.252/0001-38",
+    "endereco": "RUA CARNEIRO DE CAMPOS, nº 280 - ESQ.C/ AV.PRES.DUTRA - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "CAROL",
+    "telefone": "(77) 98884-4279",
+    "email": "mackenzie@veloxmail.com.br"
+  },
+  {
+    "nome": "Lindembergue Guimaraes Neri",
+    "cnpj": "24.495.968/0001-02",
+    "endereco": "Rua Barao do Rio Branco, nº 166B - Loja - Centro",
+    "cidade": "Itororó - BA",
+    "contato": "",
+    "telefone": "(73) 99984-8705",
+    "email": "bergecatia@hotmail.com"
+  },
+  {
+    "nome": "LIVIA MARIA SANTOS OLIVEIRA",
+    "cnpj": "",
+    "endereco": "CONDOMÍNIO PARQUE VITÓRIA BOULEVARD - BLOCO 21-502 - UNIVERSIDADE",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98872-7279",
+    "email": ""
+  },
+  {
+    "nome": "LJF WORKS EQUIPAMENTOS E SUPRIMENTOS LTDA",
+    "cnpj": "56.367.467/0001-29",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "LL DIAS ARTIGOS DE FESTAS, ALIMENTOS E EMBALAGENS LTDA - FESTAS E FANTASIAS",
+    "cnpj": "52.060.077/0001-50",
+    "endereco": "RUA JOSÉ FIRMO DIAS, nº 35 - FELICIA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3028-4884",
+    "email": "facafesta.03@gmail.com"
+  },
+  {
+    "nome": "Lobo Marley Comercio e Servicos LTDA",
+    "cnpj": "26.743.714/0001-83",
+    "endereco": "Avenida Padre Aldo Luchetta, nº 291 - Alto dos Coqueiros",
+    "cidade": "Tanque Novo - BA",
+    "contato": "",
+    "telefone": "(77) 99839-0225",
+    "email": "lobomarley.tn@gmail.com"
+  },
+  {
+    "nome": "Loja Laops LTDA - Aparecido Oliveira Matta",
+    "cnpj": "15.810.546/0001-85",
+    "endereco": "Rua Visconde do Rio Branco, nº 30 - Centro",
+    "cidade": "Macaúbas - BA",
+    "contato": "",
+    "telefone": "(79) 9977-4790",
+    "email": "cidomil@hotmail.com"
+  },
+  {
+    "nome": "LORENA OLIVEIRA PAIXÃO",
+    "cnpj": "",
+    "endereco": "AV. SANTA HELENA, nº 550 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98801-6388",
+    "email": ""
+  },
+  {
+    "nome": "LUAN FERREIRA DOS SANTOS - GRAFICA & CIA",
+    "cnpj": "21.726.291/0001-70",
+    "endereco": "RUA FLAVIO SILVEIRA TORRES, nº 85 - CENTRO",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 99933-0888",
+    "email": "graficaeciabrumado@hotmail.com"
+  },
+  {
+    "nome": "LUCAS BONFIM PIEROTTY",
+    "cnpj": "008.598.445-01",
+    "endereco": "RUA VASEMIRO CORREIA E SILVA, nº 10 - CENTRO",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "",
+    "telefone": "(77) 99933-0888",
+    "email": ""
+  },
+  {
+    "nome": "LUCAS DE OLIVEIRA FERREIRA",
+    "cnpj": "044.765.925-11",
+    "endereco": "Rua Ivete Nogueira, nº 243 - Próximo a ultragaz - Centro",
+    "cidade": "Pau Brasil - BA",
+    "contato": "",
+    "telefone": "(73) 8836-0989",
+    "email": ""
+  },
+  {
+    "nome": "Luciana Ribeiro dos Santos - Luh Designer Gráfico",
+    "cnpj": "32.529.069/0001-01",
+    "endereco": "Rua Nova, nº 08 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99995-8973",
+    "email": "luhribeiro.dg@gmail.com"
+  },
+  {
+    "nome": "LUCIANO DE JESUS",
+    "cnpj": "",
+    "endereco": "QUADRA K, nº 16 - PRIMAVERA 2",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99995-5838",
+    "email": ""
+  },
+  {
+    "nome": "Luciene da Silva Fernandes - Decor Arte Mdf",
+    "cnpj": "22.563.751/0001-59",
+    "endereco": "Rua Salgado Filho, nº 37 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98826-2498",
+    "email": "ajosemelo@hotmail.com"
+  },
+  {
+    "nome": "Lucivaldo Morais da Silva",
+    "cnpj": "997.860.105-82",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "LUIZ EDUARDO DE JESUS SA PEREIRA - FLIP SOLUÇÕES EM DESIGN",
+    "cnpj": "32.193.841/0001-59",
+    "endereco": "RUA SANTANA, nº 03 - JOAO PAULO II",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99165-0695",
+    "email": "luizeduardobjlapa@gmail.com"
+  },
+  {
+    "nome": "M M de Menezes LTDA - Marlon Visual",
+    "cnpj": "07.444.548/0001-70",
+    "endereco": "Avenida Antônio Carlos Magalhães, nº 26 - Motor",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "(73) 3261-2763",
+    "email": "marlonvisual@hotmail.com"
+  },
+  {
+    "nome": "M Mesquita Martins Seabra LTDA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "M4 PRODUTOS E SERVICOS LTDA",
+    "cnpj": "09.614.276/0001-34",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Maicon Soares Oliveira",
+    "cnpj": "59.053.192/0001-47",
+    "endereco": "Av. Lauro flores, nº 71 - Centro",
+    "cidade": "Belo Campo - BA",
+    "contato": "",
+    "telefone": "(77) 99938-3440",
+    "email": "oliverprint110@gmail.com"
+  },
+  {
+    "nome": "MAIPRINT COMUNICACAO VISUAL LTDA",
+    "cnpj": "57.052.463/0001-14",
+    "endereco": "Avenida Presidente Vargas, nº 125 - Alto Maron",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99990-6204",
+    "email": "prefixo275tx@gmail.com"
+  },
+  {
+    "nome": "Mais Comunicacao e Imagem Visual LTDA",
+    "cnpj": "46.328.370/0001-53",
+    "endereco": "Rua Ana Nery, nº 235 - Lado B - Pequi",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "(73) 9981-1670",
+    "email": ""
+  },
+  {
+    "nome": "Maisson Rocha de Andrade",
+    "cnpj": "108.675.115-91",
+    "endereco": "Avenida Santa Helena, nº 314 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98157-3440 / (77) 3421-3332",
+    "email": "laboratorio_maisson@hotmail.com"
+  },
+  {
+    "nome": "MALUANA IND E COMÉRCIO DE CONFECÇÕES",
+    "cnpj": "",
+    "endereco": "TRAVESSA POTI, nº 108 - CENTRO",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 99840-8259",
+    "email": ""
+  },
+  {
+    "nome": "Manoel Arcanjo Dias Avila Rocha",
+    "cnpj": "023.966.865-00",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "MAQSERV EXPRESS VDC",
+    "cnpj": "57.954.060/0001-60",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "MÁRCIA DA CONCEIÇÃO BRITO BOA SORTE",
+    "cnpj": "",
+    "endereco": "RUA FONTE NOVA, nº 111 - CENTRO",
+    "cidade": "Riacho de Santana - BA",
+    "contato": "",
+    "telefone": "(77) 99988-0400",
+    "email": ""
+  },
+  {
+    "nome": "MARCÍLIO PEREIRA CERQUEIRA",
+    "cnpj": "",
+    "endereco": "RUA ZEFERINO SILVEIRA FILHO, nº 80 - CENTRO",
+    "cidade": "Maiquinique - BA",
+    "contato": "",
+    "telefone": "(77) 99112-0619",
+    "email": ""
+  },
+  {
+    "nome": "MARCOS - Z E V CONFECÇÕES LTDA",
+    "cnpj": "28.067.415/0001-00",
+    "endereco": "AV PREF. JOSE NEVES TEIXEIRA - IPANEMA",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99989-9600",
+    "email": "colortextilgbi@gmail.com"
+  },
+  {
+    "nome": "MARIA AMELIA P ALVES FERREIRA",
+    "cnpj": "04.091.059/0001-93",
+    "endereco": "TRAVESSA FLUMINENSE 60",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "MARIA AMELIA P. ALVES FERREIRA",
+    "cnpj": "",
+    "endereco": "TRAVESSA FLUMINENSE, nº 60 - SAO JOAO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99121-9460",
+    "email": ""
+  },
+  {
+    "nome": "Maria do Socorro Angelica da Silva - Industria & Comercio Canaa",
+    "cnpj": "38.608.964/0001-90",
+    "endereco": "Rua Epicure, nº 657 - Centro",
+    "cidade": "Montalvânia - MG",
+    "contato": "",
+    "telefone": "(38) 99924-0653",
+    "email": ""
+  },
+  {
+    "nome": "MARIA HELENA SANTANA SANTOS",
+    "cnpj": "",
+    "endereco": "RUA JOSÉ CARMELINO VIEIRA, nº 100 - CENTRO",
+    "cidade": "Paramirim - BA",
+    "contato": "",
+    "telefone": "(77) 99986-7890",
+    "email": ""
+  },
+  {
+    "nome": "MARISTELA FERREIRA ALVES - MACEALTI CONFECOES",
+    "cnpj": "05.859.029/0001-47",
+    "endereco": "RUA ATILIO PEREIRA DE OLIVEIRA, nº 418 - SANDOVAL MORAES I",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 3451-4993",
+    "email": "macealth@hotmail.com"
+  },
+  {
+    "nome": "MARIVALDO FRANCISCO DE ASSIS",
+    "cnpj": "",
+    "endereco": "RUA INES PEREIRA DE SOUZA, nº 119 - SAO JOAO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 98819-4782",
+    "email": ""
+  },
+  {
+    "nome": "MARIVALDO GOMES NUNES - PINTA O SETE SERIGRAFIA",
+    "cnpj": "10.715.190/0001-87",
+    "endereco": "RUA MINERACÃO BOQUIRA, nº 179 - CENTRO",
+    "cidade": "Boquira - BA",
+    "contato": "",
+    "telefone": "(77) 99944-1607 / (77) 3645-2230",
+    "email": "marivaldonunes@hotmail.com"
+  },
+  {
+    "nome": "MARIVALDO RIBEIRO COSTA - COMUNICA SUBLIMACAO",
+    "cnpj": "37.156.542/0001-68",
+    "endereco": "RUA CASSIMIRO DE ABREU, nº 662 - CENTRO",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99159-2330",
+    "email": ""
+  },
+  {
+    "nome": "Marlene Alves dos Reis - Arte & Sonhos",
+    "cnpj": "03.187.508/0001-39",
+    "endereco": "Avenida Barao do Rio Branco, nº 856 - Centro",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 3451-3403",
+    "email": "arte.financeiro@hotmail.com"
+  },
+  {
+    "nome": "MARLI DA SILVA COSTA DOS SANTOS",
+    "cnpj": "",
+    "endereco": "RUA JUVENAL CORREIA, nº 84 - COPACABANA",
+    "cidade": "Caculé - BA",
+    "contato": "",
+    "telefone": "(77) 98113-1859",
+    "email": ""
+  },
+  {
+    "nome": "Mascarenhas Santos & Santana Protese Odontologica LTDA - Alianca Laboratorio de Protese Odontologica",
+    "cnpj": "17.205.403/0001-70",
+    "endereco": "Rua Benedito Santos Navarro, nº 32 - Andar 2 - Centro",
+    "cidade": "Ipirá - BA",
+    "contato": "Joel",
+    "telefone": "(75) 99137-2685 / (75) 3254-1075",
+    "email": "gilsonfreitas43@hotmail.com"
+  },
+  {
+    "nome": "MASTER - O POINT DAS CAMISETAS",
+    "cnpj": "",
+    "endereco": "RUA MARECHAL FLORIANO PEIXOTO, nº 277 - CENTRO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "RENILDE",
+    "telefone": "(77) 99981-1282",
+    "email": ""
+  },
+  {
+    "nome": "MATOS COMUNICACAO VISUAL LTDA",
+    "cnpj": "40.618.323/0001-68",
+    "endereco": "RUA MANOEL PINTO DE ARAUJO, nº 423 - JOAQUIM ROMAO",
+    "cidade": "Jequié - BA",
+    "contato": "",
+    "telefone": "(73) 98871-8275",
+    "email": ""
+  },
+  {
+    "nome": "Mauro Lucio Lopes Ferreira - Pankas Sportswear",
+    "cnpj": "25.680.591/0001-16",
+    "endereco": "Avenida Dom Franscisco Batistella, nº 7 - Quadra2 - Sao Goncalo do Amarante",
+    "cidade": "Serra Dourada - BA",
+    "contato": "",
+    "telefone": "(77) 99849-5971",
+    "email": "especialsamavi@hotmail.com"
+  },
+  {
+    "nome": "Maxima Comunicacao Visual LTDA",
+    "cnpj": "07.226.933/0001-40",
+    "endereco": "Avenida Ruy Barbosa, nº 357 - Centro",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "MB COMUNICAÇÃO VISUAL EIRELI",
+    "cnpj": "",
+    "endereco": "AV JORGE JOSÉ HAGE, nº 100 - CENTRO",
+    "cidade": "Itajuípe - BA",
+    "contato": "MARCIEL",
+    "telefone": "(73) 99133-4989",
+    "email": ""
+  },
+  {
+    "nome": "Md Comunicacao Visual LTDA - Liu",
+    "cnpj": "11.839.442/0001-42",
+    "endereco": "RUA BOM JARDIM, nº 413 - CENTRO",
+    "cidade": "Taiobeiras - MG",
+    "contato": "",
+    "telefone": "(38) 99228-3060",
+    "email": "conlideralessandro@hotmail.com"
+  },
+  {
+    "nome": "MÉDICOS ASSOCIADOS LTDA - SANTA LUZIA HOSPITAL DE OLHOS",
+    "cnpj": "08.073.469/0001-62",
+    "endereco": "RUA GOES CALMON, nº 03 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99804-9951",
+    "email": "administracao@santaluzia.med.br"
+  },
+  {
+    "nome": "MEIRELES COMUNICACAO VISUAL LTDA - PRINT COMUNICACAO VISUAL",
+    "cnpj": "29.618.267/0001-29",
+    "endereco": "R AVELINO DE ALMEIDA, nº 128 - CENTRO",
+    "cidade": "Salinas - MG",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Metalurgica Santa Rita LTDA - Msr - Metalurgica Santa Rita",
+    "cnpj": "00.486.065/0001-99",
+    "endereco": "Avenida Centenario, nº 1666 - Galpao - Rodoviario",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 3453-2500",
+    "email": "priscila@msr.com.br"
+  },
+  {
+    "nome": "Michael F6200",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "MICHAEL PORTO SIQUEIRA - MAICON COMUNICACÃO VISUAL",
+    "cnpj": "12.894.520/0001-74",
+    "endereco": "RUA ATALAIA, nº 20 - CENTRO",
+    "cidade": "Planalto - BA",
+    "contato": "",
+    "telefone": "(77) 99950-1428",
+    "email": "michael-ms@hotmail.com"
+  },
+  {
+    "nome": "Miranda & Jardim Grafica Digital LTDA - Grafica Ideal Comunicacao Visual",
+    "cnpj": "35.161.350/0001-14",
+    "endereco": "Rua Conego Benicio, nº 8 - Centro",
+    "cidade": "Salinas - MG",
+    "contato": "",
+    "telefone": "(38) 99168-7699",
+    "email": ""
+  },
+  {
+    "nome": "MÔNICA BRANDÃO COUTO CHAGAS",
+    "cnpj": "",
+    "endereco": "RUA DEMOCRATAS, nº 374 - GUARANI",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "RICARDO CHAGAS",
+    "telefone": "(77) 98113-9252",
+    "email": ""
+  },
+  {
+    "nome": "MP E L COMERCIO DE INFORMATICA LTDA - STAR COMUNICAÇÃO VISUAL",
+    "cnpj": "10.803.361/0001-20",
+    "endereco": "RUA CORONEL FLORES, nº 18 - centro",
+    "cidade": "Santana - BA",
+    "contato": "MARCELO",
+    "telefone": "(77) 3484-3222",
+    "email": "marcelo_ledo@hotmail.com"
+  },
+  {
+    "nome": "Multicópia Gráfica Rápida",
+    "cnpj": "17.064.127/0001-77",
+    "endereco": "Rua Coronel Gugé, nº 140 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98833-0595",
+    "email": ""
+  },
+  {
+    "nome": "MULTIPEC ENGENHARIA EIRELI",
+    "cnpj": "",
+    "endereco": "RUA OFLÁVIO SILVEIRA TORRES, nº 95 - CENTRO",
+    "cidade": "Brumado - BA",
+    "contato": "JOELSON",
+    "telefone": "(77) 99964-5754",
+    "email": ""
+  },
+  {
+    "nome": "Mundo Gráfico",
+    "cnpj": "07.478.329/0001-01",
+    "endereco": "Avenida Bartolomeu de Gusmão, nº 1154 - Jurema",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3422-6573",
+    "email": ""
+  },
+  {
+    "nome": "NACSON",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Piripá - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "NAILTON DO CARMO SILVA",
+    "cnpj": "",
+    "endereco": "RUA LÉLIO BRITO, nº 27 - CENTRO",
+    "cidade": "Caatiba - BA",
+    "contato": "",
+    "telefone": "(77) 98842-8807",
+    "email": ""
+  },
+  {
+    "nome": "NATAL PLACAS PUBLICIDADE & COMUNICACAO LTDA",
+    "cnpj": "11.404.607/0001-53",
+    "endereco": "AVENIDA AVENIDA CLEMENTE MARTINS RIBEIRO, nº 176 - VILA SERRANOPOLIS",
+    "cidade": "Porteirinha - MG",
+    "contato": "",
+    "telefone": "(38) 9191-0550",
+    "email": ""
+  },
+  {
+    "nome": "Nativo Xavier da Silva - Malharia Xavier",
+    "cnpj": "02.109.896/0001-77",
+    "endereco": "Rua Felicidade Evangelista de Lima, nº 25A - Floresta",
+    "cidade": "Porteirinha - MG",
+    "contato": "",
+    "telefone": "(38) 9135-0449",
+    "email": "recont@uai.com.br"
+  },
+  {
+    "nome": "NESHER SOLUÇÕES TECNICAS LTDA - TEROS PRINT",
+    "cnpj": "41.919.865/0001-33",
+    "endereco": "PROCOPIO PEREIRA LIMA JUNIOR, nº 150 - AMIZADE",
+    "cidade": "Jaraguá do Sul - SC",
+    "contato": "",
+    "telefone": "(47) 3063-2595",
+    "email": ""
+  },
+  {
+    "nome": "New Paper Comercio e Servicos LTDA",
+    "cnpj": "14.734.138/0001-29",
+    "endereco": "Praca Joao Ferreira, nº 278 - Centro",
+    "cidade": "Belo Campo - BA",
+    "contato": "",
+    "telefone": "(77) 99973-1483",
+    "email": "newpaperpapelariacomercio@gmail.com"
+  },
+  {
+    "nome": "Nidx Comunicacao Visual Ltda - NOVA IMPRESSAO DIGITAL",
+    "cnpj": "16.444.219/0001-10",
+    "endereco": "Av Barão do Rio Branco, nº 1163 - São Francisco",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 8827-6529 / (77) 9123-2033",
+    "email": "carlos_freitasjr@hotmail.com"
+  },
+  {
+    "nome": "NILSON DOMATO",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Niltec Fachadas e Letras 3D LTDA",
+    "cnpj": "39.284.833/0001-67",
+    "endereco": "Rua Dr. Jose Bastos, nº 327 - Vomita Mel",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 9826-2352",
+    "email": "nilsondonatto@gmail.com"
+  },
+  {
+    "nome": "NIPPO DIGITAL INDUSTRIA E COMERCIO LTDA.",
+    "cnpj": "16.754.423/0001-37",
+    "endereco": "AVENIDA SANTA MARTA, nº 261 - ANEXO A - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "NOVA ACRILUX",
+    "cnpj": "",
+    "endereco": "TV SÁ BARRETO, nº 150 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3424-1956",
+    "email": ""
+  },
+  {
+    "nome": "Nova Cor Malharia e Estamparia LTDA",
+    "cnpj": "23.959.886/0001-09",
+    "endereco": "Rua A, nº 525 - São Pedro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98844-6002",
+    "email": "novacormalhariaeestamparia@hotmail.com"
+  },
+  {
+    "nome": "NOVA GRAFICA IMPRENSA COMUNICAÇÃO VISUAL LTDA - NOVA GRAFICA IMPRENSSA",
+    "cnpj": "15.309.085/0001-61",
+    "endereco": "RUA BARAO DE CAETITE, nº 313 - CENTRO",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 99109-7661 / (77) 3454-4080",
+    "email": "novagraficaimprensa@hotmail.com"
+  },
+  {
+    "nome": "Nova Imagem Comunicação Visual",
+    "cnpj": "54.062.624/0001-62",
+    "endereco": "Rua Santos Dumont, nº 178 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99128-9080",
+    "email": ""
+  },
+  {
+    "nome": "NS DIGITAL PRIME 8 LTDA - NS PRIME 8",
+    "cnpj": "47.642.460/0002-68",
+    "endereco": "RODOVIA BA 526, nº 716 - GALPAO05 - SAO CRISTOVAO",
+    "cidade": "Salvador - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Oestegraf LTDA",
+    "cnpj": "13.689.952/0001-06",
+    "endereco": "Rua Tiradentes, nº 430 - Morada da Lua",
+    "cidade": "Barreiras - BA",
+    "contato": "",
+    "telefone": "(77) 3611-8445",
+    "email": "c.parana.ba@hotmail.com"
+  },
+  {
+    "nome": "OF7 DIGITAL TÊXTIL LTDA",
+    "cnpj": "36.432.538/0001-12",
+    "endereco": "RUA F M PARQUE, nº 76 - QUADRAB LOTE 28 - BOA VISTA",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "OFF CONFECÇÃO LTDA",
+    "cnpj": "",
+    "endereco": "RUA COPACABANA, S/N - OVIDIO TEIXEIRA",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 99976-7906",
+    "email": ""
+  },
+  {
+    "nome": "Olympia Industria de Confeccoes LTDA",
+    "cnpj": "37.480.420/0001-22",
+    "endereco": "Avenida Acácias - Quadra10 Lote 22 Letra A - Felícia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "Ikaro",
+    "telefone": "(77) 99137-5757",
+    "email": "olympiaindustria@gmail.com"
+  },
+  {
+    "nome": "ONTRACK COM. A ASSISTENCIA TECNICA EM INFORMATICA",
+    "cnpj": "63.249.031/0001-09",
+    "endereco": "PRAÇA DA TIRADENTES, nº 4 - LETRA A - CENTRO",
+    "cidade": "Feira de Santana - BA",
+    "contato": "",
+    "telefone": "(75) 3223-0808",
+    "email": ""
+  },
+  {
+    "nome": "Oswaldo Alves Vieira Júnior",
+    "cnpj": "446.625.805-87",
+    "endereco": "RUA CASTRO ALVES, nº 215 - CENTRO",
+    "cidade": "Macaúbas - BA",
+    "contato": "",
+    "telefone": "(77) 99991-9798",
+    "email": "gpvitoria2@gmail.com"
+  },
+  {
+    "nome": "P7 Comunicacao e Servicos Visual LTDA",
+    "cnpj": "28.647.834/0001-02",
+    "endereco": "Avenida Laura Nunes, nº 15 - Boa Vista",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3028-1130",
+    "email": "financeiro@p7conquista.com.br"
+  },
+  {
+    "nome": "PAIXAO ARTES E MIMOS LTDA",
+    "cnpj": "17.055.050/0001-79",
+    "endereco": "RUA CLAUDEMIRO BATISTA, nº 37 - CENTRO",
+    "cidade": "Maracás - BA",
+    "contato": "",
+    "telefone": "(73) 8861-6054",
+    "email": ""
+  },
+  {
+    "nome": "Panacopy Comércio de Equipamentos Reprográficos Ltda",
+    "cnpj": "37.165.529/0001-75",
+    "endereco": "CLN 103 Bloco C, nº 67 - Loja 47 - Subsolo - Asa Norte",
+    "cidade": "Brasília - DF",
+    "contato": "",
+    "telefone": "(61) 99119-4071",
+    "email": "lsouza@panacopy.com.br"
+  },
+  {
+    "nome": "PAPEL E FESTA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 99923-4468",
+    "email": ""
+  },
+  {
+    "nome": "PAPELARIA SANTA CLARA",
+    "cnpj": "",
+    "endereco": "RUA RUI BARBOSA, nº 246 - CENTRO",
+    "cidade": "Barra do Choça - BA",
+    "contato": "LUCAS",
+    "telefone": "(77) 99979-9386",
+    "email": ""
+  },
+  {
+    "nome": "Paulao Esportes Industria e Comercio LTDA",
+    "cnpj": "04.088.789/0001-35",
+    "endereco": "Avenida Serrinha, nº 3266 - Ibirapuera",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98808-7173 / (77) 3424-9196",
+    "email": "paulaoesportes@yahoo.com.br"
+  },
+  {
+    "nome": "PAULO RICHARDSON B. SANTOS",
+    "cnpj": "",
+    "endereco": "RUA PADRE ALDO LUCHETTA, nº 291 - ALTO DOS COQUEIROS",
+    "cidade": "Tanque Novo - BA",
+    "contato": "",
+    "telefone": "(77) 98117-0942",
+    "email": ""
+  },
+  {
+    "nome": "PAULO RODRIGUES DOS SANTOS - DIGITAL BRINDES",
+    "cnpj": "22.310.595/0001-14",
+    "endereco": "RUA FLORIANO PEIXOTO, nº 88 - CENTRO",
+    "cidade": "Ibirapitanga - BA",
+    "contato": "",
+    "telefone": "(77) 99951-9681",
+    "email": ""
+  },
+  {
+    "nome": "Pedro Mendes Ferreira - Photo M Grafica",
+    "cnpj": "12.756.881/0001-54",
+    "endereco": "R. VITORINO ROCHA, nº 44A - centro",
+    "cidade": "Piripá - BA",
+    "contato": "",
+    "telefone": "(77) 98843-2358",
+    "email": "photomatendimento@gmail.com"
+  },
+  {
+    "nome": "Pedro Vieira de Magalhaes - Maga print 1",
+    "cnpj": "31.893.864/0001-03",
+    "endereco": "Travessa Zulmiro Nunes, nº 47 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3421-5792",
+    "email": "rey.com.big@bol.com.br"
+  },
+  {
+    "nome": "Pel Papeis Especiais Comercio e Importacao LTDA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "PERSONALIZAR PROJETOS ALUMINIO COMPOSTO LTDA - PERSONALIZE PROJETOS ACM",
+    "cnpj": "21.745.883/0001-39",
+    "endereco": "RUA PLACIDO DE CASTRO, nº 25 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 8823-4080",
+    "email": ""
+  },
+  {
+    "nome": "PINTE ARTE ATELIE LTDA",
+    "cnpj": "",
+    "endereco": "RUA CAIÇARA, nº 50 - CENTRO",
+    "cidade": "Livramento de Nossa Senhora - BA",
+    "contato": "FABIO",
+    "telefone": "(77) 99951-6875",
+    "email": ""
+  },
+  {
+    "nome": "PLANETA NEWS COMERCIO, SERVIÇOS E REPRESENTAÇÕES",
+    "cnpj": "23.840.148/0001-30",
+    "endereco": "RUA ISAQUE ALVES DOS SANTOS, nº 350 - SAO CRISTOVAO",
+    "cidade": "Caculé - BA",
+    "contato": "PATRICIA DA SILVA RODRIGUES - NIL NUNES",
+    "telefone": "(77) 98113-4950",
+    "email": "nilgrafica@hotmail.com"
+  },
+  {
+    "nome": "PLAYART SERVIÇOS DE COMUNICAÇÃO VISUAL LTDA",
+    "cnpj": "54.514.271/0001-94",
+    "endereco": "AVENIDA PORTO SEGURO, nº 149 - CENTRO",
+    "cidade": "Eunápolis - BA",
+    "contato": "",
+    "telefone": "(73) 8193-0499",
+    "email": ""
+  },
+  {
+    "nome": "PLOTTAR – COMUNICAÇÃO VISUAL E PUBLICIDADE LTDA",
+    "cnpj": "",
+    "endereco": "AV FRANZ GEDEON, nº 1479 - JEQUIEZINHO",
+    "cidade": "Jequié - BA",
+    "contato": "PEDRO GABRIEL",
+    "telefone": "(73) 98849-4467",
+    "email": ""
+  },
+  {
+    "nome": "PLUS PAPEIS ESPECIAIS E EMBALAGENS LTDA",
+    "cnpj": "",
+    "endereco": "RUA JOSE MARQUES PRATA, nº 832 - VARZEA DO PALACIO",
+    "cidade": "Guarulhos - SP",
+    "contato": "",
+    "telefone": "",
+    "email": "cibeleradichi@pluspapeis.com.br"
+  },
+  {
+    "nome": "Portal Ink Printer Assistencia em Informatica LTDA",
+    "cnpj": "23.081.158/0001-39",
+    "endereco": "Avenida Deputado Ulisses Guimarães, nº 120 - Felícia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "PREF MUNICIP VIT CONQUIST",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Prefeitura de Vitória da Conquista - DAM",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Print Gráfica",
+    "cnpj": "",
+    "endereco": "Praça Pompílio Nunes, nº 1 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3424-7777",
+    "email": ""
+  },
+  {
+    "nome": "PRINT JET GRÁFICA",
+    "cnpj": "",
+    "endereco": "PRAÇA CORONEL POMPILIO NUNES, nº 1 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "JO",
+    "telefone": "(77) 98844-1667",
+    "email": ""
+  },
+  {
+    "nome": "RAFAEL DOS SANTOS COUTINHO",
+    "cnpj": "",
+    "endereco": "RUA IV, nº 18 - VILA SERRANA IV",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98844-6002",
+    "email": ""
+  },
+  {
+    "nome": "RAIMUNDO REINALDO DE SANTANA E CIA LTDA - INSTITUTO CONQUIST",
+    "cnpj": "02.338.866/0001-32",
+    "endereco": "Avenida Otávio Santos, nº 381 - SALA 302 - 3º ANDAR - Recreio",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3028-7070",
+    "email": "icenrecepcao@gmail.com"
+  },
+  {
+    "nome": "RAMON CAMPANHA MARES",
+    "cnpj": "",
+    "endereco": "RUA JOAQUIM NABUCO, nº 260 - CENTRO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98843-7194",
+    "email": ""
+  },
+  {
+    "nome": "RAMON SARAIVA SANTANA",
+    "cnpj": "",
+    "endereco": "RUA 02 DE JULHO, nº 335 - CENTRO",
+    "cidade": "Licínio de Almeida - BA",
+    "contato": "",
+    "telefone": "(77) 99119-5012",
+    "email": ""
+  },
+  {
+    "nome": "RAUL GOBIRA ROCHA",
+    "cnpj": "",
+    "endereco": "RUA MANOEL VALÉRIO, nº 145 - centro",
+    "cidade": "Jordânia - MG",
+    "contato": "",
+    "telefone": "(33) 98805-2921",
+    "email": ""
+  },
+  {
+    "nome": "REALCE COMÉRCIO E INDÚSTRIA DE MALHAS EIRELI",
+    "cnpj": "15.201.049/0001-80",
+    "endereco": "RUA RIACHUELO, nº 149 - centro",
+    "cidade": "Jequié - BA",
+    "contato": "Vanderley",
+    "telefone": "(73) 99194-9160",
+    "email": "realce2@gmail.com"
+  },
+  {
+    "nome": "REGIANE CARVALHO DO NASCIMENTO - PAPEL COLLE",
+    "cnpj": "",
+    "endereco": "RUA ALVARO VALE, nº 08 - RECREIO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98815-1817",
+    "email": ""
+  },
+  {
+    "nome": "REGIANE DOS SANTOS OLIVEIRA",
+    "cnpj": "",
+    "endereco": "LAGOA DO CAMINHO, S/N - ZONA RURAL",
+    "cidade": "Mortugaba - BA",
+    "contato": "",
+    "telefone": "(77) 99143-0601",
+    "email": ""
+  },
+  {
+    "nome": "Regis Fardamento LTDA",
+    "cnpj": "27.713.787/0001-95",
+    "endereco": "Rua Rodolfo Lopes, nº 139 - CENTRO",
+    "cidade": "Belo Campo - BA",
+    "contato": "",
+    "telefone": "(77) 99964-6452",
+    "email": "reginaldo.queiroz@hotmail.com"
+  },
+  {
+    "nome": "Rego e Vilasboas LTDA - Taurus Malhas e Uniformes",
+    "cnpj": "00.626.485/0001-23",
+    "endereco": "Rua Manoel Joao Pereira, nº 54 - Capuchinho",
+    "cidade": "Macaúbas - BA",
+    "contato": "",
+    "telefone": "(77) 3473-1340",
+    "email": "salomevilasboas@hotmail.com"
+  },
+  {
+    "nome": "REINALDO PAULINO DE SÁ COELHO - ART-RIO MALHARIA",
+    "cnpj": "",
+    "endereco": "AV. DOMINGOS PORTUGUÊS, S/N - centro",
+    "cidade": "Rio Pardo de Minas - MG",
+    "contato": "",
+    "telefone": "(38) 9180-1684",
+    "email": ""
+  },
+  {
+    "nome": "Reinaldo Pereira da Silva",
+    "cnpj": "010.476.135-06",
+    "endereco": "Quadra L, nº 19 - Dom José nicomendes grossi",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99988-8112",
+    "email": "reinaldoheitor2@gmail.com"
+  },
+  {
+    "nome": "RENATO DE JESUS SANTOS",
+    "cnpj": "",
+    "endereco": "RUA GOIÁS, nº 79 - BRASÍLIA",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99199-1419",
+    "email": ""
+  },
+  {
+    "nome": "Ricardo Castro Fagundes de Jesus LTDA - Visualize Comunicacao Visual",
+    "cnpj": "18.346.367/0001-27",
+    "endereco": "Rua Clemente Tanajura, nº 138 - Sao Jose",
+    "cidade": "Caetité - BA",
+    "contato": "",
+    "telefone": "(77) 99981-1306",
+    "email": ""
+  },
+  {
+    "nome": "Ricardo Esportes LTDA",
+    "cnpj": "43.008.716/0001-48",
+    "endereco": "Avenida Brasil, nº 116 - 10A - Centro",
+    "cidade": "Barra do Choça - BA",
+    "contato": "",
+    "telefone": "(77) 9998-8710",
+    "email": ""
+  },
+  {
+    "nome": "RICARDO VIEIRA DE ALMEIDA",
+    "cnpj": "045.913.275-07",
+    "endereco": "",
+    "cidade": "Barra do Choça - BA",
+    "contato": "",
+    "telefone": "(77) 99998-8710",
+    "email": ""
+  },
+  {
+    "nome": "Roberto Mendes Batista - Mendes Telecom",
+    "cnpj": "15.273.696/0001-05",
+    "endereco": "Avenida Irineu Mendes Moutinho, nº 148 - Centro",
+    "cidade": "Ninheira - MG",
+    "contato": "",
+    "telefone": "(11) 93388-7303",
+    "email": "mendestelecom.info@gmail.com"
+  },
+  {
+    "nome": "ROBSON CAMPOS - CAMPUS COMUNIÇÃO VISUAL",
+    "cnpj": "44.471.970/0001-40",
+    "endereco": "AVENIDA GETULIO VARGAS, nº 711 - CENTRO",
+    "cidade": "Tabocas do Brejo Velho - BA",
+    "contato": "",
+    "telefone": "(77) 99942-3775",
+    "email": "robsoncampus@hotmail.com"
+  },
+  {
+    "nome": "ROBSON SANTOS",
+    "cnpj": "",
+    "endereco": "RUA JEREMIAS ALVES DE LIMA, nº 241 - MONSENHOR ANTÔNIO FAGUNDES",
+    "cidade": "Brumado - BA",
+    "contato": "",
+    "telefone": "(77) 99933-9123",
+    "email": ""
+  },
+  {
+    "nome": "ROCHA PRODUÇÕES",
+    "cnpj": "",
+    "endereco": "AVENIDA MANOEL NOVAIS, nº 916-B - CENTRO",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 99143-4940",
+    "email": ""
+  },
+  {
+    "nome": "RODOLFO AMORIM DE OLIVEIRA ANDRADE",
+    "cnpj": "",
+    "endereco": "RUA ITABUNA, nº 21 - MORADA DO PLANALTO",
+    "cidade": "Planalto - BA",
+    "contato": "",
+    "telefone": "(77) 99973-5541",
+    "email": ""
+  },
+  {
+    "nome": "RODRIGO - EXATA COMERCIO E SERVIÇOS EIRELI",
+    "cnpj": "26.763.088/0001-97",
+    "endereco": "",
+    "cidade": "Bom Jesus da Lapa - BA",
+    "contato": "",
+    "telefone": "(77) 3481-4169",
+    "email": "phcontabilidade@gmail.com"
+  },
+  {
+    "nome": "ROLAND DG BRASIL IMPORTAÇAO E EXPORTAÇAO LTDA",
+    "cnpj": "15.262.730/0001-38",
+    "endereco": "Rua San Jose, nº 780 - Parque Industrial San Jose - Jardim Belizario",
+    "cidade": "Cotia - SP",
+    "contato": "",
+    "telefone": "(11) 3500-2600",
+    "email": "contabilidade@rolanddg.com.br"
+  },
+  {
+    "nome": "ROMILDO DA CRUZ DE SOUZA CONFECÇÕES - MALHARIA E ARMARINHO PORTO SEGURO",
+    "cnpj": "12.328.099/0001-34",
+    "endereco": "RUA DA PAZ, nº 264 - FREI CALIXTO",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 9182-7140",
+    "email": ""
+  },
+  {
+    "nome": "ROMILDO DA SILVA NUNES",
+    "cnpj": "",
+    "endereco": "RUA TOBIAS PEREIRA DE CASTRO - CENTRO",
+    "cidade": "Riacho de Santana - BA",
+    "contato": "",
+    "telefone": "(77) 99960-2624",
+    "email": ""
+  },
+  {
+    "nome": "RONI CONQUISTA COMERCIO DE AUTOPEÇAS",
+    "cnpj": "36.600.942/0001-58",
+    "endereco": "AV PRESIDENTE DUTRA, nº 2610 - BRASIL",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Rosa Maria Fernandes Barbosa - Mar de Rosas",
+    "cnpj": "01.773.421/0001-18",
+    "endereco": "AVENIDA CENTENÁRIO, nº 131 - CENTRO",
+    "cidade": "Riacho de Santana - BA",
+    "contato": "",
+    "telefone": "(77) 99955-7221",
+    "email": ""
+  },
+  {
+    "nome": "ROTA TRANSPORTADORA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Rubens Dias de Souza Júnior",
+    "cnpj": "219.438.935-00",
+    "endereco": "RUA ANTONIO BALBINO, nº 2 - CENTRO",
+    "cidade": "Floresta Azul - BA",
+    "contato": "",
+    "telefone": "(73) 98897-9672 / (73) 3243-2392",
+    "email": ""
+  },
+  {
+    "nome": "SALOMÉ SOUSA REGO VILAS BOAS",
+    "cnpj": "",
+    "endereco": "RUA MANOEL JOÃO PEREIRA, nº 54 - CENTRO",
+    "cidade": "Macaúbas - BA",
+    "contato": "",
+    "telefone": "(77) 9933-0548",
+    "email": ""
+  },
+  {
+    "nome": "Sandra Maria Rosa de Sousa - Canal Midias",
+    "cnpj": "27.950.494/0001-21",
+    "endereco": "Rua Sete de Setembro, nº 125 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3422-7546",
+    "email": "canalmidias.loja@hotmail.com"
+  },
+  {
+    "nome": "SANDRO - SONOS COLCHÕES LTDA",
+    "cnpj": "14.757.148/0001-80",
+    "endereco": "RUA B, QUADRA A - LOTE 10B, nº 10B - DISTRITO INDUSTRIAL",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98118-7643",
+    "email": "merca@merca.com.br"
+  },
+  {
+    "nome": "SEFAZ - BA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "SERGIO L C AMARAL",
+    "cnpj": "749.844.035-00",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "SERGIO LUIS CARDOSO AMARAL LTDA - SS SINALIZAR",
+    "cnpj": "05.535.842/0001-61",
+    "endereco": "RUA CASTRO ALVES, nº 44 - TERREO - CENTRO",
+    "cidade": "Macaúbas - BA",
+    "contato": "",
+    "telefone": "(77) 99999-9441",
+    "email": "ascon@macaubasnet.com.br"
+  },
+  {
+    "nome": "Seu Loza Industria de Camisetas LTDA",
+    "cnpj": "26.703.300/0001-20",
+    "endereco": "Rua dos Fonsecas, nº 47 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98874-1878 / (77) 3421-1701",
+    "email": "seuloza@gmail.com"
+  },
+  {
+    "nome": "Shirlei Silva Lima Campos - RSW COMUNICAÇÕES",
+    "cnpj": "41.753.425/0001-59",
+    "endereco": "RUA JOSE PEREIRA, nº 250 - CENTRO",
+    "cidade": "Planalto - BA",
+    "contato": "",
+    "telefone": "(77) 99956-2017",
+    "email": "rondinelleweb@hotmail.com"
+  },
+  {
+    "nome": "Show Home Textil Limitada",
+    "cnpj": "30.792.978/0002-85",
+    "endereco": "Avenida Lauro de Freitas, nº 264-A - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98114-1001",
+    "email": "taniacontabilidade2003@hotmail.com"
+  },
+  {
+    "nome": "SILMA - DIGITAL GRAFH",
+    "cnpj": "34.563.733/0001-56",
+    "endereco": "RUA CAIÇARA, nº 654 - JOSE LUIS CARMO",
+    "cidade": "Taiobeiras - MG",
+    "contato": "",
+    "telefone": "(38) 99129-0544",
+    "email": ""
+  },
+  {
+    "nome": "Silvanio Filgueira Neves - Via Fashion",
+    "cnpj": "02.560.405/0001-00",
+    "endereco": "Praca Santa Cruz, nº 35 - Centro",
+    "cidade": "Malhada - BA",
+    "contato": "",
+    "telefone": "(77) 99989-6590",
+    "email": "viafashionmld@hotmail.com"
+  },
+  {
+    "nome": "SIRLEY CHAVES",
+    "cnpj": "",
+    "endereco": "AV RUI BARBOSA, nº 312 - CENTRO",
+    "cidade": "Itarantim - BA",
+    "contato": "",
+    "telefone": "(73) 98104-7195",
+    "email": ""
+  },
+  {
+    "nome": "SPEED Gráfica Rápida",
+    "cnpj": "34.596.147/0001-08",
+    "endereco": "Rua do Triunfo, nº 235 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 92000-6311",
+    "email": ""
+  },
+  {
+    "nome": "Star Comunicacao Visual LTDA",
+    "cnpj": "10.171.944/0001-85",
+    "endereco": "Avenida Brumado, nº 392 - Sala 1 - Brasil",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3422-1583",
+    "email": "merca@merca.com.br"
+  },
+  {
+    "nome": "Sublime Camisetas Industria e Comercio de Confeccoes LTDA",
+    "cnpj": "55.161.201/0001-62",
+    "endereco": "Avenida Pref. Jose Neves Teixeira, nº 2214 - Ipanema",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99902-5856",
+    "email": "vicvinicius@gmail.com"
+  },
+  {
+    "nome": "Supriseven Importacao e Vendas LTDA",
+    "cnpj": "16.549.622/0001-03",
+    "endereco": "Caminho Treze, nº 23 - Zabelê",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98104-9119",
+    "email": "wand.sf@hotmail.com"
+  },
+  {
+    "nome": "Tatiana Rocha dos Santos Magazine LTDA - Hipermidia",
+    "cnpj": "07.925.052/0001-18",
+    "endereco": "Avenida Frei Benjamim, nº 2543 - Brasil",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "Tecimalhas Malhas e Camisetas LTDA",
+    "cnpj": "26.489.941/0001-24",
+    "endereco": "Rua Das Pitangueiras, nº 211 - Manoel Carneiro - Sede",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "THALES ALMEIDA DO AMARAL",
+    "cnpj": "",
+    "endereco": "RUA VIRGÍLIO GRÃO MOGOL, nº 220 - CENTRO",
+    "cidade": "Salinas - MG",
+    "contato": "",
+    "telefone": "(38) 9802-0338",
+    "email": ""
+  },
+  {
+    "nome": "THIAGO SOUZA SILVA",
+    "cnpj": "",
+    "endereco": "AVENIDA JJ SEABRA, nº 739 - CENTRO",
+    "cidade": "Planalto - BA",
+    "contato": "",
+    "telefone": "(77) 99908-5337",
+    "email": ""
+  },
+  {
+    "nome": "Top Camisetas Confeccoes, Comercio e Servicos LTDA - TOP SILK CAMISETAS E ESTAMPARIA",
+    "cnpj": "22.997.275/0001-84",
+    "endereco": "Avenida Frei Benjamim, nº 617 - Patagônia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98807-2793",
+    "email": "cont.smd@hotmail.com"
+  },
+  {
+    "nome": "Trans7 Solucoes Logistica e Transporte LTDA",
+    "cnpj": "14.210.941/0001-64",
+    "endereco": "Rua Quintino de Bocayuva, nº 3 - Gonzaga",
+    "cidade": "Santos - SP",
+    "contato": "",
+    "telefone": "(13) 98226-6849",
+    "email": "eduardosaboo@gmail.com"
+  },
+  {
+    "nome": "Tribalismo Comercio e Industria de Artigos e Vestuario LTDA",
+    "cnpj": "31.610.940/0001-26",
+    "endereco": "Rua irenio santos, nº 014 - RECREIO",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99838-4621 / (77) 9909-1436",
+    "email": "dptribalismo@gmail.com"
+  },
+  {
+    "nome": "Uarlei Gomes de Souza - DESTAK COMUNICAÇÃO VISUAL",
+    "cnpj": "52.417.751/0001-01",
+    "endereco": "AVENIDA DEOLINDA MARTINA, nº 464 - SANTO ANTÔNIO",
+    "cidade": "Guanambi - BA",
+    "contato": "",
+    "telefone": "(77) 99836-9107",
+    "email": "gomeswarley@gmail.com"
+  },
+  {
+    "nome": "UBER DO BRASIL TECNOLOGIA LTDA.",
+    "cnpj": "17.895.646/0001-87",
+    "endereco": "",
+    "cidade": "",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "UELTON PEREIRA DA SILVA - INFORGRÁFICA EIRELI",
+    "cnpj": "",
+    "endereco": "AVENIDA VEREADOR CLAÚDIO ALVES COSTA, nº 1234 - CENTRO",
+    "cidade": "Divisa Alegre - MG",
+    "contato": "",
+    "telefone": "(33) 99957-7167",
+    "email": ""
+  },
+  {
+    "nome": "Universo Solucoes Digitais LTDA",
+    "cnpj": "00.672.321/0001-32",
+    "endereco": "Avenida Getulio Vargas, nº 203 - Centro",
+    "cidade": "Porto Seguro - BA",
+    "contato": "",
+    "telefone": "(73) 98133-4002 / (73) 3268-2198",
+    "email": "gabriel.2008gabi@hotmail.com"
+  },
+  {
+    "nome": "Uzzy Grafica & Comunicacao Visual LTDA",
+    "cnpj": "10.772.410/0001-04",
+    "endereco": "PRAÇA JOÃO FERREIRA, nº 146 - CENTRO",
+    "cidade": "Belo Campo - BA",
+    "contato": "",
+    "telefone": "(77) 99973-1483",
+    "email": "uzzygrafica@gmail.com"
+  },
+  {
+    "nome": "VALDENICE FERREIRA DOS SANTOS - ESCOLA INFANTIL MEU REINO ENCANTADO",
+    "cnpj": "",
+    "endereco": "RUA CLEMENTE FREIRA, nº 225 - CENTRO",
+    "cidade": "Poções - BA",
+    "contato": "",
+    "telefone": "(77) 98835-1161",
+    "email": ""
+  },
+  {
+    "nome": "Vanderlei Torres Franca - Fardamentos Santo Antonio e Malharia Water World",
+    "cnpj": "01.014.727/0001-90",
+    "endereco": "Avenida Barreiras, nº 309 - Ibirapuera",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3425-5345",
+    "email": ""
+  },
+  {
+    "nome": "Vca Construtora LTDA",
+    "cnpj": "15.464.677/0001-58",
+    "endereco": "Avenida Olívia Flores, nº 1265 - Andar 3 - Candeias",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3025-1200",
+    "email": "contabilidade@vcaconstrutora.com.br"
+  },
+  {
+    "nome": "Veja Gráfica Rapida e Fachadas",
+    "cnpj": "",
+    "endereco": "Avenida Frei Benjamim, nº 66 - Patagônia",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99821-8047",
+    "email": ""
+  },
+  {
+    "nome": "WALA MAKING SPORT",
+    "cnpj": "36.251.459/0001-05",
+    "endereco": "Rua Democratas, nº 488 - Guarani",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98837-0980",
+    "email": "cont.shekinah@hotmail.com"
+  },
+  {
+    "nome": "WANDA ANDRADE DE NOVAIS",
+    "cnpj": "",
+    "endereco": "AV. PRESIDENTE GETÚLIO VARGAS, nº 3005 - BELA VISTA",
+    "cidade": "Teixeira de Freitas - BA",
+    "contato": "",
+    "telefone": "",
+    "email": ""
+  },
+  {
+    "nome": "WANDO - Ibicui Web Fm",
+    "cnpj": "31.970.986/0001-56",
+    "endereco": "RUA JOSE VEIGA, nº 173 - CENTRO",
+    "cidade": "Ibicuí - BA",
+    "contato": "",
+    "telefone": "(73) 98210-3531",
+    "email": "karranoliveira@hotmail.com"
+  },
+  {
+    "nome": "Wesley Barbosa Guimarães",
+    "cnpj": "032.185.055-69",
+    "endereco": "Rua Plácido de Castro, nº 96 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99957-6925",
+    "email": "nikita.atendimento@gmail.com"
+  },
+  {
+    "nome": "Wesley de Oliveira Santos - Virtual Impressao",
+    "cnpj": "05.419.200/0002-88",
+    "endereco": "Rua Dez, nº 14 - Lote: 2 Quadra: H - Candeias",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 3202-9005",
+    "email": "virtualimpressao@gmail.com"
+  },
+  {
+    "nome": "West Comunicacao Visual LTDA",
+    "cnpj": "02.537.532/0001-98",
+    "endereco": "Avenida Brasil, nº 347 - Casa - Jardim America",
+    "cidade": "Santa Maria da Vitória - BA",
+    "contato": "",
+    "telefone": "(77) 3483-2207",
+    "email": "financeiro@westcomunicacao.com.br"
+  },
+  {
+    "nome": "WILLIAM SANTOS DE SOUSA - W COPIAS E REPRESENTACOES",
+    "cnpj": "05.606.213/0001-85",
+    "endereco": "Rua Coronel Gugé, nº 198 - Centro",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 98802-5448 / (77) 3421-4880",
+    "email": "wcopiasnovoadm@gmail.com"
+  },
+  {
+    "nome": "WILLIAN FERNANDES",
+    "cnpj": "",
+    "endereco": "CAMINHO QUATRO, nº 58 - LAGOA DAS BATEIAS",
+    "cidade": "Vitória da Conquista - BA",
+    "contato": "",
+    "telefone": "(77) 99993-0579",
+    "email": ""
+  },
+  {
+    "nome": "WORKTEXTIL INDÚSTRIA COMÉRCIO ATACADISTA E VAREJISTA DO VEST - WORK TEXTIL",
+    "cnpj": "33.690.180/0001-30",
+    "endereco": "RUA GARCIA, nº 69 - CENTRO",
+    "cidade": "Itabuna - BA",
+    "contato": "",
+    "telefone": "(73) 99977-2233",
+    "email": ""
+  },
+  {
+    "nome": "YAGO TEIXEIRA DA SILVA - POÇÕES PRINT COMUNIC. VISUAL",
+    "cnpj": "",
+    "endereco": "RUA JOAO BATISTA DOS SANTOS JUNIOR, nº 194 - LAGOA GRANDE",
+    "cidade": "Poções - BA",
+    "contato": "",
+    "telefone": "(77) 98131-8955",
+    "email": ""
+  },
+  {
+    "nome": "ZACARIAS SILVA",
+    "cnpj": "",
+    "endereco": "",
+    "cidade": "Dom Basílio - BA",
+    "contato": "",
+    "telefone": "(77) 99917-2730",
+    "email": ""
+  },
+  {
+    "nome": "ZÉ DIAS - O E S COMUNICAÇÃO VISUAL LTDA",
+    "cnpj": "",
+    "endereco": "Rua Aurelino José de Oliveira, nº 771 - São Lourenço",
+    "cidade": "Teixeira de Freitas - BA",
+    "contato": "",
+    "telefone": "(99) 9971-6868",
+    "email": ""
+  }
+];
+
+    const STORAGE_CLIENTES = "rat_ma_clientes_v1";
+    const STORAGE_REMOVIDOS = "rat_ma_removidos_v1";
+    const STORAGE_LOGO = "rat_ma_logo_v1";
+    const STORAGE_NUMERO = "rat_ma_numero_v1";
+    const QTD_CAIXAS_PECAS = 16;
+
+    let clientes = [];
+    let sugestoesAtuais = [];
+    let indiceAtivo = -1;
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function normalizar(texto) {
+      return (texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+    }
+
+    function mostrarToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function carregarBaseClientes() {
+      const salvosLocal = JSON.parse(localStorage.getItem(STORAGE_CLIENTES) || "[]");
+      const removidos = new Set(JSON.parse(localStorage.getItem(STORAGE_REMOVIDOS) || "[]"));
+      const mapa = new Map();
+
+      CLIENTES_INCORPORADOS.forEach((c) => {
+        if (c && c.nome) {
+          const chave = normalizar(c.nome);
+          if (!removidos.has(chave)) mapa.set(chave, c);
+        }
+      });
+
+      salvosLocal.forEach((c) => {
+        if (c && c.nome) {
+          const chave = normalizar(c.nome);
+          if (!removidos.has(chave)) mapa.set(chave, c);
+        }
+      });
+
+      clientes = Array.from(mapa.values());
+      atualizarContador();
+    }
+
+    function atualizarContador() {
+      document.getElementById("countClientes").textContent = clientes.length;
+    }
+
+    function init() {
+      carregarBaseClientes();
+
+      const hoje = new Date().toISOString().split("T")[0];
+      document.getElementById("at_data").value = hoje;
+
+      const ultimoNum = parseInt(localStorage.getItem(STORAGE_NUMERO) || "1", 10);
+      document.getElementById("rat_numero").value = String(ultimoNum).padStart(4, "0");
+
+      const savedLogo = localStorage.getItem(STORAGE_LOGO);
+      if (savedLogo) aplicarLogo(savedLogo);
+
+      for (let i = 0; i < QTD_CAIXAS_PECAS; i++) adicionarLinhaPeca();
+
+      const inputNome = document.getElementById("cli_nome");
+      inputNome.addEventListener("input", aoDigitarCliente);
+      inputNome.addEventListener("focus", aoDigitarCliente);
+      inputNome.addEventListener("keydown", navegarAutocomplete);
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("#cli_nome") && !e.target.closest("#autocompleteList")) {
+          fecharAutocomplete();
+        }
+      });
+
+      document.getElementById("at_tecnico").addEventListener("input", (e) => {
+        document.getElementById("sigTecnicoLabel").textContent = e.target.value.trim() || "MA Printer Solutions LTDA";
+      });
+    }
+
+    function preencherFormularioCliente(cliente) {
+      document.getElementById("cli_nome").value = cliente.nome || "";
+      document.getElementById("cli_cnpj").value = cliente.cnpj || "";
+      document.getElementById("cli_endereco").value = cliente.endereco || "";
+      document.getElementById("cli_cidade").value = cliente.cidade || "";
+      document.getElementById("cli_contato").value = cliente.contato || "";
+      document.getElementById("cli_telefone").value = cliente.telefone || "";
+      document.getElementById("cli_email").value = cliente.email || "";
+
+      if (cliente.eq_modelo) document.getElementById("eq_modelo").value = cliente.eq_modelo;
+      if (cliente.eq_serie) document.getElementById("eq_serie").value = cliente.eq_serie;
+
+      document.getElementById("sigClienteLabel").textContent = cliente.contato || cliente.nome || "Confirmo o atendimento descrito acima";
+      document.getElementById("clienteStatus").textContent = "Cliente preenchido automaticamente";
+      fecharAutocomplete();
+    }
+
+    function aoDigitarCliente() {
+      const valor = document.getElementById("cli_nome").value;
+      const termo = normalizar(valor);
+      const statusEl = document.getElementById("clienteStatus");
+
+      if (!termo) {
+        statusEl.textContent = "Digite o nome para buscar automaticamente";
+        if (clientes.length > 0) {
+          mostrarAutocomplete(clientes.slice().sort((a, b) => a.nome.localeCompare(b.nome)).slice(0, 15));
+        } else {
+          fecharAutocomplete();
+        }
+        return;
+      }
+
+      const exato = clientes.find((c) => normalizar(c.nome) === termo);
+      if (exato) {
+        preencherFormularioCliente(exato);
+        return;
+      }
+
+      const filtrados = clientes
+        .filter((c) =>
+          normalizar(c.nome).includes(termo) ||
+          normalizar(c.cnpj).includes(termo) ||
+          normalizar(c.cidade).includes(termo) ||
+          normalizar(c.telefone).includes(termo)
+        )
+        .sort((a, b) => a.nome.localeCompare(b.nome))
+        .slice(0, 15);
+
+      if (filtrados.length > 0) {
+        statusEl.textContent = `${filtrados.length} cliente(s) encontrado(s) — clique para preencher`;
+        mostrarAutocomplete(filtrados);
+      } else {
+        statusEl.textContent = "Novo cliente (clique em Salvar Cliente para arquivar)";
+        fecharAutocomplete();
+      }
+    }
+
+    function mostrarAutocomplete(lista) {
+      sugestoesAtuais = lista;
+      indiceAtivo = -1;
+      const box = document.getElementById("autocompleteList");
+
+      box.innerHTML = lista
+        .map((c, idx) => `
+          <div class="autocomplete-item" data-idx="${idx}" onmousedown="selecionarSugestao(${idx})">
+            <strong>${escapeHtml(c.nome)}</strong>
+            <small>${escapeHtml([c.cnpj, c.telefone, c.cidade].filter(Boolean).join(" • ") || "Sem dados adicionais")}</small>
+          </div>
+        `)
+        .join("");
+
+      box.classList.add("open");
+    }
+
+    function fecharAutocomplete() {
+      document.getElementById("autocompleteList").classList.remove("open");
+      sugestoesAtuais = [];
+      indiceAtivo = -1;
+    }
+
+    function selecionarSugestao(idx) {
+      if (sugestoesAtuais[idx]) {
+        preencherFormularioCliente(sugestoesAtuais[idx]);
+      }
+    }
+
+    function navegarAutocomplete(e) {
+      const box = document.getElementById("autocompleteList");
+      if (!box.classList.contains("open") || !sugestoesAtuais.length) return;
+
+      const itens = box.querySelectorAll(".autocomplete-item");
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        indiceAtivo = (indiceAtivo + 1) % itens.length;
+        atualizarDestaqueAutocomplete(itens);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        indiceAtivo = (indiceAtivo - 1 + itens.length) % itens.length;
+        atualizarDestaqueAutocomplete(itens);
+      } else if (e.key === "Enter" && indiceAtivo >= 0) {
+        e.preventDefault();
+        selecionarSugestao(indiceAtivo);
+      } else if (e.key === "Escape") {
+        fecharAutocomplete();
+      }
+    }
+
+    function atualizarDestaqueAutocomplete(itens) {
+      itens.forEach((el, idx) => el.classList.toggle("active", idx === indiceAtivo));
+      if (itens[indiceAtivo]) itens[indiceAtivo].scrollIntoView({ block: "nearest" });
+    }
+
+    function salvarClienteAtual() {
+      const nome = document.getElementById("cli_nome").value.trim();
+      if (!nome) {
+        mostrarToast("Informe o nome do cliente antes de salvar.");
+        document.getElementById("cli_nome").focus();
+        return;
+      }
+
+      const dados = {
+        nome,
+        cnpj: document.getElementById("cli_cnpj").value.trim(),
+        endereco: document.getElementById("cli_endereco").value.trim(),
+        cidade: document.getElementById("cli_cidade").value.trim(),
+        contato: document.getElementById("cli_contato").value.trim(),
+        telefone: document.getElementById("cli_telefone").value.trim(),
+        email: document.getElementById("cli_email").value.trim(),
+        eq_modelo: document.getElementById("eq_modelo").value.trim(),
+        eq_serie: document.getElementById("eq_serie").value.trim()
+      };
+
+      const chave = normalizar(nome);
+      const removidos = new Set(JSON.parse(localStorage.getItem(STORAGE_REMOVIDOS) || "[]"));
+      if (removidos.delete(chave)) {
+        localStorage.setItem(STORAGE_REMOVIDOS, JSON.stringify(Array.from(removidos)));
+      }
+
+      const idx = clientes.findIndex((c) => normalizar(c.nome) === chave);
+      if (idx >= 0) {
+        clientes[idx] = dados;
+        mostrarToast(`Dados de "${nome}" atualizados.`);
+      } else {
+        clientes.push(dados);
+        mostrarToast(`Cliente "${nome}" arquivado com sucesso.`);
+      }
+
+      localStorage.setItem(STORAGE_CLIENTES, JSON.stringify(clientes));
+      atualizarContador();
+      document.getElementById("clienteStatus").textContent = "Cliente salvo no arquivo";
+    }
+
+    function copiarParaIncorporar() {
+      const codigo = `const CLIENTES_INCORPORADOS = ${JSON.stringify(clientes, null, 2)};`;
+      navigator.clipboard.writeText(codigo)
+        .then(() => mostrarToast("Código copiado! Cole no lugar de CLIENTES_INCORPORADOS no arquivo HTML."))
+        .catch(() => {
+          prompt("Copie o código abaixo e substitua CLIENTES_INCORPORADOS no HTML:", codigo);
+        });
+    }
+
+    function abrirModalClientes() {
+      document.getElementById("buscaModal").value = "";
+      renderizarListaModal();
+      document.getElementById("modalClientes").classList.add("open");
+    }
+
+    function fecharModalClientes() {
+      document.getElementById("modalClientes").classList.remove("open");
+    }
+
+    function renderizarListaModal() {
+      const termo = normalizar(document.getElementById("buscaModal").value);
+      const container = document.getElementById("listaModalClientes");
+
+      const filtrados = clientes
+        .map((c, index) => ({ ...c, _index: index }))
+        .filter((c) =>
+          normalizar(c.nome).includes(termo) ||
+          normalizar(c.cnpj).includes(termo) ||
+          normalizar(c.cidade).includes(termo) ||
+          normalizar(c.telefone).includes(termo)
+        )
+        .sort((a, b) => a.nome.localeCompare(b.nome));
+
+      if (!filtrados.length) {
+        container.innerHTML = `<p style="color:#4a6361; font-size:13px; text-align:center; padding:16px;">Nenhum cliente encontrado.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtrados
+        .map((c) => `
+          <div class="client-item">
+            <div>
+              <strong>${escapeHtml(c.nome)}</strong>
+              <small>${escapeHtml([c.cnpj, c.telefone, c.cidade].filter(Boolean).join(" • ") || "Sem dados adicionais")}</small>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn-primary btn-sm" onclick="selecionarClienteModal(${c._index})">Usar</button>
+              <button class="btn-danger btn-sm" onclick="excluirCliente(${c._index})">Excluir</button>
+            </div>
+          </div>
+        `)
+        .join("");
+    }
+
+    function selecionarClienteModal(index) {
+      preencherFormularioCliente(clientes[index]);
+      fecharModalClientes();
+      mostrarToast("Dados do cliente preenchidos.");
+    }
+
+    function excluirCliente(index) {
+      const nome = clientes[index]?.nome || "este cliente";
+      if (!confirm(`Deseja excluir "${nome}" do arquivo?`)) return;
+      const chave = normalizar(nome);
+      const removidos = new Set(JSON.parse(localStorage.getItem(STORAGE_REMOVIDOS) || "[]"));
+      removidos.add(chave);
+      localStorage.setItem(STORAGE_REMOVIDOS, JSON.stringify(Array.from(removidos)));
+
+      clientes.splice(index, 1);
+      localStorage.setItem(STORAGE_CLIENTES, JSON.stringify(clientes));
+      atualizarContador();
+      renderizarListaModal();
+      mostrarToast("Cliente removido.");
+    }
+
+    function exportarBackup() {
+      const blob = new Blob([JSON.stringify(clientes, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `clientes-ma-printer-${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast("Backup exportado.");
+    }
+
+    function importarBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const dados = JSON.parse(e.target.result);
+          if (!Array.isArray(dados)) throw new Error("Formato inválido");
+
+          const removidos = new Set(JSON.parse(localStorage.getItem(STORAGE_REMOVIDOS) || "[]"));
+          let adicionados = 0;
+          let atualizados = 0;
+
+          dados.forEach((item) => {
+            if (!item || !item.nome) return;
+            const chave = normalizar(item.nome);
+            removidos.delete(chave);
+            const idx = clientes.findIndex((c) => normalizar(c.nome) === chave);
+            if (idx >= 0) {
+              clientes[idx] = { ...clientes[idx], ...item };
+              atualizados++;
+            } else {
+              clientes.push(item);
+              adicionados++;
+            }
+          });
+
+          localStorage.setItem(STORAGE_REMOVIDOS, JSON.stringify(Array.from(removidos)));
+          localStorage.setItem(STORAGE_CLIENTES, JSON.stringify(clientes));
+          atualizarContador();
+          mostrarToast(`Importação concluída: ${adicionados} novo(s), ${atualizados} atualizado(s).`);
+        } catch {
+          mostrarToast("Arquivo de backup inválido.");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function adicionarLinhaPeca() {
+      const container = document.getElementById("partsBody");
+      const row = document.createElement("div");
+      row.className = "parts-row";
+      row.innerHTML = `
+        <div class="parts-cell col-p-qtd"><input type="text" style="text-align:center;" /></div>
+        <div class="parts-cell col-p-cod"><input type="text" /></div>
+        <div class="parts-cell col-p-desc"><input type="text" /></div>
+        <div class="parts-cell col-p-val"><input type="text" style="text-align:right;" /></div>
+        <div class="parts-cell col-p-act no-print"><button class="btn-secondary btn-sm" onclick="this.closest('.parts-row').remove()" title="Remover">×</button></div>
+      `;
+      container.appendChild(row);
+    }
+
+    function carregarLogo(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        localStorage.setItem(STORAGE_LOGO, e.target.result);
+        aplicarLogo(e.target.result);
+        mostrarToast("Logo oficial salva no navegador.");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function aplicarLogo(base64) {
+      const img = document.getElementById("logoImg");
+      img.src = base64;
+      img.style.display = "block";
+      document.getElementById("logoDefaultSvg").style.display = "none";
+    }
+
+    function novaRAT() {
+      if (!confirm("Limpar os campos e iniciar uma nova RAT?")) return;
+      const atual = parseInt(document.getElementById("rat_numero").value, 10) || 0;
+      const proximo = atual + 1;
+      localStorage.setItem(STORAGE_NUMERO, String(proximo));
+      document.getElementById("rat_numero").value = String(proximo).padStart(4, "0");
+
+      [
+        "at_inicio", "at_fim", "cli_nome", "cli_cnpj", "cli_endereco",
+        "cli_cidade", "cli_contato", "cli_telefone", "cli_email",
+        "eq_modelo", "eq_serie", "eq_patrimonio", "eq_contador",
+        "env_temp", "env_umid", "desc_defeito", "desc_servico", "desc_obs"
+      ].forEach((id) => (document.getElementById(id).value = ""));
+
+      document.querySelectorAll('input[name="tipo"], input[name="status_eq"], input[name="env_ar"], input[name="env_nobreak"]').forEach((el) => (el.checked = false));
+      document.getElementById("at_data").value = new Date().toISOString().split("T")[0];
+      document.getElementById("partsBody").innerHTML = "";
+      for (let i = 0; i < QTD_CAIXAS_PECAS; i++) adicionarLinhaPeca();
+      document.getElementById("sigClienteLabel").textContent = "Confirmo o atendimento descrito acima";
+      document.getElementById("clienteStatus").textContent = "Digite o nome para buscar automaticamente";
+      mostrarToast(`RAT Nº ${String(proximo).padStart(4, "0")} iniciada.`);
+    }
+
+    init();
+  </script>
+</body>
+</html>
