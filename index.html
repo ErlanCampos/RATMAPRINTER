@@ -88,7 +88,7 @@
 
     .sheet > .header,
     .sheet > .section {
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
     /* Cabeçalho */
@@ -226,8 +226,8 @@
     .grid {
       display: grid;
       grid-template-columns: repeat(12, 1fr);
-      gap: 4px 7px;
-      padding: 5px 8px;
+      gap: 3px 7px;
+      padding: 4px 8px;
     }
 
     .col-2 { grid-column: span 2; }
@@ -288,7 +288,7 @@
     }
 
     #desc_defeito { height: 32px; }
-    #desc_servico { height: 48px; }
+    #desc_servico { height: 44px; }
 
     /* Autocomplete suspenso */
     .autocomplete-list {
@@ -465,7 +465,7 @@
     }
 
     .parts-row {
-      height: 4.2mm;
+      height: 3.9mm;
       border-bottom: 1.5px solid var(--border);
       background: #fff;
     }
@@ -535,7 +535,7 @@
 
     /* Assinaturas */
     .signatures {
-      margin-top: 10px;
+      margin-top: 8px;
       padding-top: 4px;
       display: flex;
       gap: 32px;
@@ -550,7 +550,7 @@
 
     .sig-line {
       border-top: 1.5px solid var(--primary);
-      margin-top: 22px;
+      margin-top: 20px;
       padding-top: 3px;
       font-size: 10px;
       font-weight: 700;
@@ -1162,6 +1162,10 @@
         <div class="field col-4">
           <label for="cli_cnpj">CNPJ / CPF</label>
           <input type="text" id="cli_cnpj" placeholder="00.000.000/0000-00" />
+        </div>
+        <div class="field col-12">
+          <label for="cli_fantasia">Nome da Empresa / Cliente</label>
+          <input type="text" id="cli_fantasia" autocomplete="off" />
         </div>
         <div class="field col-7">
           <label for="cli_endereco">Endereço</label>
@@ -5296,6 +5300,7 @@
 
     function preencherFormularioCliente(cliente) {
       document.getElementById("cli_nome").value = cliente.nome || "";
+      document.getElementById("cli_fantasia").value = cliente.fantasia || "";
       document.getElementById("cli_cnpj").value = cliente.cnpj || "";
       document.getElementById("cli_endereco").value = cliente.endereco || "";
       document.getElementById("cli_cidade").value = cliente.cidade || "";
@@ -5306,7 +5311,7 @@
       if (cliente.eq_modelo) document.getElementById("eq_modelo").value = cliente.eq_modelo;
       if (cliente.eq_serie) document.getElementById("eq_serie").value = cliente.eq_serie;
 
-      document.getElementById("sigClienteLabel").textContent = cliente.contato || cliente.nome || "Confirmo o atendimento descrito acima";
+      document.getElementById("sigClienteLabel").textContent = cliente.contato || cliente.fantasia || cliente.nome || "Confirmo o atendimento descrito acima";
       document.getElementById("clienteStatus").textContent = "Cliente preenchido automaticamente";
       fecharAutocomplete();
     }
@@ -5335,6 +5340,7 @@
       const filtrados = clientes
         .filter((c) =>
           normalizar(c.nome).includes(termo) ||
+          normalizar(c.fantasia).includes(termo) ||
           normalizar(c.cnpj).includes(termo) ||
           normalizar(c.cidade).includes(termo) ||
           normalizar(c.telefone).includes(termo)
@@ -5360,7 +5366,7 @@
         .map((c, idx) => `
           <div class="autocomplete-item" data-idx="${idx}" onpointerdown="selecionarSugestao(${idx})">
             <strong>${escapeHtml(c.nome)}</strong>
-            <small>${escapeHtml([c.cnpj, c.telefone, c.cidade].filter(Boolean).join(" • ") || "Sem dados adicionais")}</small>
+            <small>${escapeHtml([c.fantasia, c.cnpj, c.telefone, c.cidade].filter(Boolean).join(" • ") || "Sem dados adicionais")}</small>
           </div>
         `)
         .join("");
@@ -5416,6 +5422,7 @@
 
       const dados = {
         nome,
+        fantasia: document.getElementById("cli_fantasia").value.trim(),
         cnpj: document.getElementById("cli_cnpj").value.trim(),
         endereco: document.getElementById("cli_endereco").value.trim(),
         cidade: document.getElementById("cli_cidade").value.trim(),
@@ -5473,6 +5480,7 @@
         .map((c, index) => ({ ...c, _index: index }))
         .filter((c) =>
           normalizar(c.nome).includes(termo) ||
+          normalizar(c.fantasia).includes(termo) ||
           normalizar(c.cnpj).includes(termo) ||
           normalizar(c.cidade).includes(termo) ||
           normalizar(c.telefone).includes(termo)
@@ -5489,7 +5497,7 @@
           <div class="client-item">
             <div>
               <strong>${escapeHtml(c.nome)}</strong>
-              <small>${escapeHtml([c.cnpj, c.telefone, c.cidade].filter(Boolean).join(" • ") || "Sem dados adicionais")}</small>
+              <small>${escapeHtml([c.fantasia, c.cnpj, c.telefone, c.cidade].filter(Boolean).join(" • ") || "Sem dados adicionais")}</small>
             </div>
             <div class="client-item-actions">
               <button class="btn-primary btn-sm" onclick="selecionarClienteModal(${c._index})">Usar</button>
@@ -5612,7 +5620,7 @@
       document.getElementById("rat_numero").value = String(proximo).padStart(4, "0");
 
       [
-        "at_inicio", "at_fim", "cli_nome", "cli_cnpj", "cli_endereco",
+        "at_inicio", "at_fim", "cli_nome", "cli_fantasia", "cli_cnpj", "cli_endereco",
         "cli_cidade", "cli_contato", "cli_telefone", "cli_email",
         "eq_modelo", "eq_serie", "eq_patrimonio", "eq_contador",
         "env_temp", "env_umid", "desc_defeito", "desc_servico", "desc_obs"
