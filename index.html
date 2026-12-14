@@ -1109,7 +1109,7 @@
 
       <div class="rat-number-box">
         <span>RAT Nº</span>
-        <input type="text" id="rat_numero" value="0001" />
+        <input type="text" id="rat_numero" value="" autocomplete="off" />
       </div>
     </header>
 
@@ -5210,7 +5210,6 @@
     const STORAGE_CLIENTES = "rat_ma_clientes_v1";
     const STORAGE_REMOVIDOS = "rat_ma_removidos_v1";
     const STORAGE_LOGO = "rat_ma_logo_v1";
-    const STORAGE_NUMERO = "rat_ma_numero_v1";
     const QTD_CAIXAS_PECAS = 8;
 
     let clientes = [];
@@ -5274,8 +5273,7 @@
       const hoje = new Date().toISOString().split("T")[0];
       document.getElementById("at_data").value = hoje;
 
-      const ultimoNum = parseInt(localStorage.getItem(STORAGE_NUMERO) || "1", 10);
-      document.getElementById("rat_numero").value = String(ultimoNum).padStart(4, "0");
+      document.getElementById("rat_numero").value = "";
 
       const savedLogo = localStorage.getItem(STORAGE_LOGO);
       if (savedLogo) aplicarLogo(savedLogo);
@@ -5614,10 +5612,7 @@
 
     function novaRAT() {
       if (!confirm("Limpar os campos e iniciar uma nova RAT?")) return;
-      const atual = parseInt(document.getElementById("rat_numero").value, 10) || 0;
-      const proximo = atual + 1;
-      localStorage.setItem(STORAGE_NUMERO, String(proximo));
-      document.getElementById("rat_numero").value = String(proximo).padStart(4, "0");
+      document.getElementById("rat_numero").value = "";
 
       [
         "at_inicio", "at_fim", "cli_nome", "cli_fantasia", "cli_cnpj", "cli_endereco",
@@ -5632,7 +5627,7 @@
       for (let i = 0; i < QTD_CAIXAS_PECAS; i++) adicionarLinhaPeca();
       document.getElementById("sigClienteLabel").textContent = "Confirmo o atendimento descrito acima";
       document.getElementById("clienteStatus").textContent = "Digite o nome para buscar automaticamente";
-      mostrarToast(`RAT Nº ${String(proximo).padStart(4, "0")} iniciada.`);
+      mostrarToast("Nova RAT iniciada.");
     }
 
     init();
